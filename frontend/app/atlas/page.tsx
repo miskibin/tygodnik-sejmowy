@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
+  title: "Atlas Sejmu",
+  description: "Mapa okręgów, zgodność klubów w głosowaniach i czas odpowiedzi ministrów na interpelacje.",
   alternates: { canonical: "/atlas" },
 };
 
 import { PageHeader } from "@/components/chrome/PageHeader";
 import {
   getDistrictMap,
-  getKlubFlow,
+  getClubMoves,
   getKlubHeatmap,
   getMapPlaceholder,
   getPartyDiscipline,
-  getSankeyPlaceholder,
   getSlowMinisters,
   getSlowMinistersPlaceholder,
   getTopicTrends,
@@ -21,13 +22,13 @@ import {
 import { getLastDataUpdate, formatDataUpdate } from "@/lib/db/freshness";
 import { MapaOkregow } from "./_components/MapaOkregow";
 import { HeatmapaKoalicji } from "./_components/HeatmapaKoalicji";
-import { SankeyKluby } from "./_components/SankeyKluby";
+import { ClubMoves } from "./_components/ClubMoves";
 import { NajwolniejsiMinistrowie } from "./_components/NajwolniejsiMinistrowie";
 import { DyscyplinaPartyjna } from "./_components/DyscyplinaPartyjna";
 import { OCzymMowiSejm } from "./_components/OCzymMowiSejm";
 
-// Atlas is data-driven (Supabase) and we want it to recompute on each request
-// rather than freeze at build time.
+// Without this the page is frozen at build time and misses the nightly update.
+export const revalidate = 1800;
 
 // Vercel SSR can hit Supabase's PostgREST 8s ceiling on the voting_by_club
 // view (~250k votes re-aggregated per request). Don't 500 the page if one
@@ -37,12 +38,12 @@ async function safe<T>(p: Promise<T>, fallback: T): Promise<T> {
 }
 
 export default async function AtlasPage() {
-  const [heatmap, discipline, topics, mapData, sankey, ministers, lastUpdate] = await Promise.all([
+  const [heatmap, discipline, topics, mapData, moves, ministers, lastUpdate] = await Promise.all([
     safe(getKlubHeatmap(), { klubs: [], cells: [], totalVotings: 0 }),
     safe(getPartyDiscipline(), []),
     safe(getTopicTrends(), { buckets: [], topics: TOPICS_ENUM, shares: [], totalsPerBucket: [] }),
     safe(getDistrictMap(), getMapPlaceholder()),
-    safe(getKlubFlow(), getSankeyPlaceholder()),
+    safe(getClubMoves(), []),
     safe(getSlowMinisters(), getSlowMinistersPlaceholder()),
     safe(getLastDataUpdate(), null),
   ]);
@@ -50,26 +51,18 @@ export default async function AtlasPage() {
   return (
     <main className="bg-background text-foreground px-5 md:px-8 pt-8 md:pt-10 pb-20 sm:pb-28 min-w-0 w-full">
       <div className="max-w-[1280px] mx-auto min-w-0 w-full">
-        <PageHeader title="Atlas">{`Aktualizacja: ${formatDataUpdate(lastUpdate)} · n = ${heatmap.totalVotings.toLocaleString("pl-PL")} głosowań · Źródło: Sejm RP`}</PageHeader>
+        <PageHeader title="Atlas">{`Sejm w liczbach. Dane z ${formatDataUpdate(lastUpdate)}.`}</PageHeader>
 
-        <Link href="/powiazania" className="mb-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 p-5 hover:bg-muted">
-          <span><span className="text-xs uppercase tracking-wider text-muted-foreground">Eksperyment</span><span className="mt-1 block text-xl font-medium">Powiązania posłów</span></span>
-          <span className="text-sm">Zobacz powiązania posłów →</span>
-        </Link>
+        <p className="mb-10 text-[15px]"><Link href="/powiazania" className="underline underline-offset-4">Zobacz też, którzy posłowie głosują podobnie i piszą wspólne interpelacje</Link></p>
         <div className="grid gap-12 sm:gap-16 md:gap-20 min-w-0 [&>*]:min-w-0">
           <MapaOkregow data={mapData} />
           <HeatmapaKoalicji data={heatmap} />
-          <SankeyKluby data={sankey} />
+          <ClubMoves moves={moves} />
           <NajwolniejsiMinistrowie data={ministers} />
           <DyscyplinaPartyjna data={discipline} />
           <OCzymMowiSejm data={topics} />
         </div>
 
-        <footer className="mt-12 sm:mt-20 pt-6 border-t border-rule text-[13px] sm:text-[14px] text-muted-foreground leading-[1.6]">
-          <p className="m-0 max-w-[760px]">
-             Wykresy są odświeżane automatycznie na podstawie danych Sejmu RP.
-          </p>
-        </footer>
       </div>
     </main>
   );

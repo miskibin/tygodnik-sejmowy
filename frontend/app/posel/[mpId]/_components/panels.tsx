@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DirectoryTabs, Pager, StatusText, directoryHref, directoryStyles as styles } from "@/components/directory/Directory";
 import { getMpThisWeek } from "@/lib/db/mps";
 import { getMpPromiseAlignments, getMpQuestionsRows, getMpQuestionsStats, getMpStatementsRows, getMpVotes, MP_VOTES_PAGE, type MpVoteRow } from "@/lib/db/posel-tabs";
-import { fullDatePl } from "@/lib/format/dates-pl";
+import { fullDatePl, voteDatePl } from "@/lib/format/dates-pl";
 import { pluralPl } from "@/lib/format/relative-pl";
 import { readableTitle, voteMeaning } from "@/lib/weekly-stories";
 import mpStyles from "../../posel.module.css";
@@ -28,7 +28,7 @@ function VoteItem({ vote }: { vote: MpVoteRow }) {
   const meaning = voteMeaning(vote);
   const against = vote.club_line && vote.club_line !== vote.vote && ["YES", "NO", "ABSTAIN"].includes(vote.vote);
   return <li className={styles.row}>
-    <p className={styles.rowMeta}><time dateTime={vote.date ?? undefined}>{vote.date && fullDatePl(vote.date)}</time><span>{meaning.label}</span></p>
+    <p className={styles.rowMeta}><time dateTime={vote.date ?? undefined}>{vote.date && voteDatePl(vote.date)}</time><span>{meaning.label}</span></p>
     <h2><Link href={`/glosowanie/${vote.id}`}>{vote.print_title || vote.short_title || readableTitle(vote.title)}</Link></h2>
     <p className={styles.lead}>{meaning.question}</p>
     <p className={mpStyles.vote}>Głos: <strong>{CHOICE[vote.vote] ?? vote.vote}</strong>

@@ -17,6 +17,9 @@ import { SondazeTabsClient } from "./_components/SondazeTabsClient";
 import { KoalicjeStub } from "./_components/KoalicjeStub";
 import { PageHeader } from "@/components/chrome/PageHeader";
 
+// Without this the page is frozen at build time and misses the nightly update.
+export const revalidate = 1800;
+
 const TREND_INCLUSION_PCT = 3;
 
 export const metadata = {

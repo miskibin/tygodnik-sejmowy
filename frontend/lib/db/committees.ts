@@ -1,6 +1,8 @@
 import "server-only";
 
+import { phaseTone } from "@/lib/process-status";
 import { supabase } from "@/lib/supabase";
+import type { ProcessPhase } from "@/lib/db/process-directory";
 
 const DEFAULT_TERM = 10;
 
@@ -12,7 +14,6 @@ export type CommitteeListItem = {
   name: string;
   type: CommitteeType;
   appointmentDate: string | null;
-  memberCount: number;
 };
 
 export type Committee = {
@@ -76,36 +77,15 @@ export async function getCommitteeList(term = DEFAULT_TERM): Promise<CommitteeLi
   if (cmtErr) throw cmtErr;
 
   const committees = (cmtRows ?? []).map(rowToCommittee);
-  const ids = committees.map((c) => c.id);
-  if (ids.length === 0) return [];
-
-  const { data: memRows, error: memErr } = await sb
-    .from("committee_members")
-    .select("committee_id")
-    .eq("term", term)
-    .in("committee_id", ids);
-  if (memErr) throw memErr;
-
-  const counts = new Map<number, number>();
-  for (const r of (memRows ?? []) as { committee_id: number }[]) {
-    counts.set(r.committee_id, (counts.get(r.committee_id) ?? 0) + 1);
-  }
-
   const items: CommitteeListItem[] = committees.map((c) => ({
     id: c.id,
     code: c.code,
     name: c.name,
     type: c.type,
     appointmentDate: c.appointmentDate,
-    memberCount: counts.get(c.id) ?? 0,
   }));
 
-  items.sort((a, b) => {
-    if (b.memberCount !== a.memberCount) return b.memberCount - a.memberCount;
-    return a.name.localeCompare(b.name, "pl");
-  });
-
-  return items;
+  return items.sort((a, b) => a.name.localeCompare(b.name, "pl"));
 }
 
 export async function getCommittee(id: number, term = DEFAULT_TERM): Promise<Committee | null> {
@@ -282,102 +262,18 @@ export async function getCommitteeSittings(
   }));
 }
 
-export function committeeTypeLabel(t: CommitteeType): string {
-  switch (t) {
-    case "STANDING":
-      return "komisja stała";
-    case "EXTRAORDINARY":
-      return "komisja nadzwyczajna";
-    case "INVESTIGATIVE":
-      return "komisja śledcza";
-    default:
-      return "komisja";
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Activity stats — fuels list-page "hot now" sort + dot.
+// Activity stats, aggregated in the database (committee_activity view).
 
-export type CommitteeActivity = {
-  last30dCount: number;
-  last30dFinishedCount: number;
-  lastSittingDate: string | null;
-  daysSinceLast: number | null;
-  yearCount: number;
-};
+export type CommitteeActivity = { held: number; last30d: number; lastDate: string | null };
 
-export type ActivityTier = "hot" | "active" | "recent" | "quiet";
-
-export function activityTier(a: CommitteeActivity): ActivityTier {
-  if (a.last30dFinishedCount >= 3) return "hot";
-  if (a.last30dFinishedCount >= 1) return "active";
-  if (a.daysSinceLast !== null && a.daysSinceLast <= 90) return "recent";
-  return "quiet";
-}
-
-const MS_DAY = 86_400_000;
-
-function dateOnly(iso: string | null): Date | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-export async function getCommitteeActivityStats(
-  term = DEFAULT_TERM,
-): Promise<Map<number, CommitteeActivity>> {
-  const sb = supabase();
-  // Pull every sitting for the term (table is small: hundreds, not millions),
-  // bucket in JS. Avoids needing a SQL function for the windowed counts.
-  const { data: rows, error } = await sb
-    .from("committee_sittings")
-    .select("committee_id, date, status")
-    .eq("term", term);
+export async function getCommitteeActivity(term = DEFAULT_TERM): Promise<Map<number, CommitteeActivity>> {
+  const { data, error } = await supabase().from("committee_activity")
+    .select("committee_id, held, held_30d, last_date").eq("term", term);
   if (error) throw error;
-
-  const now = Date.now();
-  const cutoff30 = now - 30 * MS_DAY;
-  const yearStart = new Date(new Date().getFullYear(), 0, 1).getTime();
-
-  type Acc = { last30dCount: number; last30dFinishedCount: number; yearCount: number; lastSittingDate: string | null };
-  const acc = new Map<number, Acc>();
-
-  const todayMs = new Date().setHours(23, 59, 59, 999);
-  for (const r of (rows ?? []) as { committee_id: number; date: string | null; status: string | null }[]) {
-    const d = dateOnly(r.date);
-    const cur = acc.get(r.committee_id) ?? { last30dCount: 0, last30dFinishedCount: 0, yearCount: 0, lastSittingDate: null };
-    if (d) {
-      const t = d.getTime();
-      const isFuture = r.status === "PLANNED" || t > todayMs;
-      // lastSittingDate / counts track ODBYTE only — future sittings would
-      // mislabel committees as "active today" when they're actually waiting
-      // to meet. Aligns with "Co ostatnio robili" semantics on detail page.
-      if (!isFuture) {
-        if (t >= cutoff30) {
-          cur.last30dCount += 1;
-          if (r.status === "FINISHED" || r.status == null) cur.last30dFinishedCount += 1;
-        }
-        if (t >= yearStart) cur.yearCount += 1;
-        if (!cur.lastSittingDate || t > new Date(cur.lastSittingDate).getTime()) {
-          cur.lastSittingDate = r.date;
-        }
-      }
-    }
-    acc.set(r.committee_id, cur);
-  }
-
-  const out = new Map<number, CommitteeActivity>();
-  for (const [id, v] of acc) {
-    const days = v.lastSittingDate ? Math.round((now - new Date(v.lastSittingDate).getTime()) / MS_DAY) : null;
-    out.set(id, {
-      last30dCount: v.last30dCount,
-      last30dFinishedCount: v.last30dFinishedCount,
-      lastSittingDate: v.lastSittingDate,
-      daysSinceLast: days,
-      yearCount: v.yearCount,
-    });
-  }
-  return out;
+  return new Map((data ?? []).map(row => [row.committee_id as number, {
+    held: row.held as number, last30d: row.held_30d as number, lastDate: row.last_date as string | null,
+  }]));
 }
 
 // ---------------------------------------------------------------------------
@@ -390,7 +286,8 @@ export type LinkedPrint = {
   title: string;
   shortTitle: string | null;
   lastTouched: string | null;
-  hadReport: boolean;
+  status: string | null;
+  tone: "positive" | "negative" | "waiting" | "neutral";
 };
 
 export async function getCommitteeLinkedPrints(
@@ -422,12 +319,11 @@ export async function getCommitteeLinkedPrints(
     print_number: string | null;
   };
 
-  const processStats = new Map<number, { lastTouched: string | null; hadReport: boolean }>();
+  const processStats = new Map<number, { lastTouched: string | null }>();
   const directPrintIds = new Set<number>();
   for (const r of (stageRows ?? []) as StageRow[]) {
-    const cur = processStats.get(r.process_id) ?? { lastTouched: null, hadReport: false };
+    const cur = processStats.get(r.process_id) ?? { lastTouched: null };
     if (r.stage_date && (!cur.lastTouched || r.stage_date > cur.lastTouched)) cur.lastTouched = r.stage_date;
-    if (r.stage_type === "CommitteeReport") cur.hadReport = true;
     processStats.set(r.process_id, cur);
     if (r.print_id) directPrintIds.add(r.print_id);
   }
@@ -484,7 +380,7 @@ export async function getCommitteeLinkedPrints(
   }
 
   // Build output keyed by print id (dedupe across stage rows for same print).
-  const out = new Map<number, LinkedPrint>();
+  const out = new Map<number, Omit<LinkedPrint, "status" | "tone">>();
   for (const p of procRowsTyped) {
     const printId = printIdsByProc.get(p.id);
     if (!printId) continue;
@@ -494,7 +390,6 @@ export async function getCommitteeLinkedPrints(
     if (out.has(printId)) {
       const ex = out.get(printId)!;
       if (stats?.lastTouched && (!ex.lastTouched || stats.lastTouched > ex.lastTouched)) ex.lastTouched = stats.lastTouched;
-      if (stats?.hadReport) ex.hadReport = true;
     } else {
       out.set(printId, {
         printId: pr.id,
@@ -503,7 +398,6 @@ export async function getCommitteeLinkedPrints(
         title: pr.title,
         shortTitle: pr.short_title,
         lastTouched: stats?.lastTouched ?? null,
-        hadReport: !!stats?.hadReport,
       });
     }
   }
@@ -513,13 +407,21 @@ export async function getCommitteeLinkedPrints(
     const bt = b.lastTouched ? new Date(b.lastTouched).getTime() : 0;
     return bt - at;
   });
-  return arr.slice(0, limit);
+  const top = arr.slice(0, limit);
+  const { data: statuses, error } = await sb.from("process_status_v").select("number, phase, status_label")
+    .eq("term", DEFAULT_TERM).in("number", top.map(p => p.number));
+  if (error) throw error;
+  const byNumber = new Map((statuses ?? []).map(row => [row.number as string, row]));
+  return top.map(p => {
+    const row = byNumber.get(p.number);
+    return { ...p, status: (row?.status_label as string | undefined) ?? null, tone: row ? phaseTone(row.phase as ProcessPhase) : "neutral" };
+  });
 }
 
 // ---------------------------------------------------------------------------
 // Subcommittees — direct children only (V1; deeper hierarchy out of scope).
 
-export async function getSubcommittees(parentId: number, term = DEFAULT_TERM): Promise<CommitteeListItem[]> {
+export async function getSubcommittees(parentId: number): Promise<CommitteeListItem[]> {
   const sb = supabase();
   const { data: edges, error: edgeErr } = await sb
     .from("committee_subcommittees")
@@ -544,17 +446,6 @@ export async function getSubcommittees(parentId: number, term = DEFAULT_TERM): P
   const committees = ((rows ?? []) as Record<string, unknown>[]).map(rowToCommittee);
   if (committees.length === 0) return [];
 
-  const { data: memRows, error: memErr } = await sb
-    .from("committee_members")
-    .select("committee_id")
-    .eq("term", term)
-    .in("committee_id", committees.map((c) => c.id));
-  if (memErr) throw memErr;
-  const counts = new Map<number, number>();
-  for (const r of (memRows ?? []) as { committee_id: number }[]) {
-    counts.set(r.committee_id, (counts.get(r.committee_id) ?? 0) + 1);
-  }
-
   return committees
     .map((c) => ({
       id: c.id,
@@ -562,7 +453,6 @@ export async function getSubcommittees(parentId: number, term = DEFAULT_TERM): P
       name: c.name,
       type: c.type,
       appointmentDate: c.appointmentDate,
-      memberCount: counts.get(c.id) ?? 0,
     }))
     .sort((a, b) => a.name.localeCompare(b.name, "pl"));
 }

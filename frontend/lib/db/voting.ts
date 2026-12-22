@@ -73,7 +73,7 @@ export async function getVotingHeader(votingId: number): Promise<VotingHeader | 
 // New voting detail page payload — design redesign per VOTING_REDESIGN_SPEC.md
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { predictStages, type PredictedStage } from "@/lib/voting/predict_stages";
+import type { StoryVote } from "@/lib/weekly-stories";
 import { KLUB_COLORS } from "@/lib/atlas/constants";
 
 // Canonical seating order (left → right) for the term-10 plenary chamber.
@@ -140,14 +140,12 @@ export type LinkedPrintRich = {
 
 export type VotingPageData = {
   header: VotingHeader;
-  passed: boolean;
   clubs: ClubBreakdownRow[];
   seats: Seat[];
   rebels: Rebel[];
   linkedPrint: LinkedPrintRich | null;
-  predictedStages: PredictedStage[];
-  promiseLink: { id: number; party_code: string; title: string } | null;
-  relatedVotings: Array<{ id: number; voting_number: number; sitting: number; date: string; yes: number; no: number }>;
+  options: { name: string; votes: number }[];
+  relatedVotings: StoryVote[];
 };
 
 const VOTE_LABEL_FROM_DOMINANT: Record<"YES" | "NO" | "ABSTAIN", "ZA" | "PRZECIW" | "WSTRZ."> = {
@@ -161,22 +159,14 @@ function dominantVote(row: { yes: number; no: number; abstain: number }): "YES" 
   return "ABSTAIN";
 }
 
-function isPassed(header: VotingHeader): boolean {
-  // majority_votes is the precomputed threshold (handles SIMPLE_MAJORITY, ABSOLUTE_MAJORITY,
-  // CONSTITUTIONAL_MAJORITY). When null, fall back to yes > no.
-  if (header.majority_votes != null) return header.yes >= header.majority_votes;
-  return header.yes > header.no;
-}
-
 export async function getVotingPageData(votingId: number): Promise<VotingPageData | null> {
   const sb = supabase();
 
   const header = await getVotingHeader(votingId);
   if (!header) return null;
-  const passed = isPassed(header);
 
   // ─── Parallel fan-out: clubs, seats (votes joined to mps), print link ───
-  const [clubsRaw, seatsRaw, printLinks] = await Promise.all([
+  const [clubsRaw, seatsRaw, printLinks, optionRow] = await Promise.all([
     sb.from("voting_by_club_mv")
       .select("club_short, club_name, yes, no, abstain, not_voting, total")
       .eq("voting_id", votingId),
@@ -189,11 +179,13 @@ export async function getVotingPageData(votingId: number): Promise<VotingPageDat
     sb.from("voting_print_links")
       .select("print_id, role")
       .eq("voting_id", votingId),
+    sb.from("voting_list_v").select("options").eq("id", votingId).maybeSingle(),
   ]);
 
   if (clubsRaw.error) throw clubsRaw.error;
   if (seatsRaw.error) throw seatsRaw.error;
   if (printLinks.error) throw printLinks.error;
+  if (optionRow.error) throw optionRow.error;
 
   const voteRows = (seatsRaw.data ?? []) as Array<{ mp_id: number; club_ref: string | null; vote: string }>;
   const mpIds = Array.from(new Set(voteRows.map(v => v.mp_id)));
@@ -297,18 +289,16 @@ export async function getVotingPageData(votingId: number): Promise<VotingPageDat
   const ROLE_RANK: Record<string, number> = { main: 1, sprawozdanie: 2, joint: 3, poprawka: 4, autopoprawka: 5 };
   let linkedPrint: LinkedPrintRich | null = null;
   let topPrintId: number | null = null;
-  let documentType: string | null = null;
   const linkRows = (printLinks.data ?? []) as Array<{ print_id: number; role: string }>;
   if (linkRows.length > 0) {
     const top = [...linkRows].sort((a, b) => (ROLE_RANK[a.role] ?? 9) - (ROLE_RANK[b.role] ?? 9))[0];
     topPrintId = top.print_id;
     const { data: pr } = await sb
       .from("prints")
-      .select("id, number, parent_number, short_title, summary_plain, impact_punch, affected_groups, iso24495_class, document_category")
+      .select("id, number, parent_number, short_title, summary_plain, impact_punch, affected_groups, iso24495_class")
       .eq("id", top.print_id)
       .maybeSingle();
     if (pr) {
-      documentType = pr.document_category as string | null;
       linkedPrint = {
         id: pr.id as number,
         number: pr.number as string,
@@ -320,53 +310,6 @@ export async function getVotingPageData(votingId: number): Promise<VotingPageDat
         iso24495_class: (pr.iso24495_class as string) ?? null,
       };
     }
-  }
-
-  // ─── Process stages — for "co dalej" timeline ───
-  let predictedStages: PredictedStage[] = [];
-  if (topPrintId != null) {
-    const { data: stages } = await sb
-      .from("process_stages")
-      .select("stage_type, stage_date, process_id")
-      .eq("print_id", topPrintId)
-      .order("ord", { ascending: true });
-    // Pick MIN date per stage_type (matches validation harness logic)
-    const byType: Record<string, string> = {};
-    for (const s of (stages ?? []) as Array<{ stage_type: string; stage_date: string }>) {
-      if (!s.stage_date) continue;
-      const cur = byType[s.stage_type];
-      if (!cur || s.stage_date < cur) byType[s.stage_type] = s.stage_date;
-    }
-    predictedStages = predictStages({
-      sejmVoteDate: new Date(header.date),
-      documentType,
-      toSenateDate: byType.ToSenate ? new Date(byType.ToSenate) : null,
-      senatePositionDate: byType.SenatePosition ? new Date(byType.SenatePosition) : null,
-      toPresidentDate: byType.ToPresident ? new Date(byType.ToPresident) : null,
-      presidentSignatureDate: byType.PresidentSignature ? new Date(byType.PresidentSignature) : null,
-      promulgationDate: null, // No confirmed publication date in this query.
-      passed,
-      motionPolarity: header.motion_polarity,
-    });
-  } else {
-    predictedStages = predictStages({ sejmVoteDate: new Date(header.date), passed, motionPolarity: header.motion_polarity });
-  }
-
-  // ─── Promise link via voting_promise_link_mv (E3) ───
-  let promiseLink: VotingPageData["promiseLink"] = null;
-  const { data: pl } = await sb
-    .from("voting_promise_link_mv")
-    .select("promise_id, party_code")
-    .eq("voting_id", votingId)
-    .limit(1)
-    .maybeSingle();
-  if (pl) {
-    const { data: pr } = await sb
-      .from("promises")
-      .select("id, party_code, title")
-      .eq("id", pl.promise_id)
-      .maybeSingle();
-    if (pr) promiseLink = { id: pr.id as number, party_code: pr.party_code as string, title: pr.title as string };
   }
 
   // ─── Related votings (same print, ≠ current) ───
@@ -381,24 +324,22 @@ export async function getVotingPageData(votingId: number): Promise<VotingPageDat
       .filter(id => id !== votingId);
     if (otherIds.length > 0) {
       const { data: rv } = await sb
-        .from("votings")
-        .select("id, voting_number, sitting, date, yes, no")
+        .from("voting_list_v")
+        .select("id, voting_number, title, date, topic, description, short_title, yes, no, abstain, majority_votes, motion_polarity, kind, options")
         .in("id", otherIds)
         .order("date", { ascending: false })
         .limit(8);
-      relatedVotings = (rv ?? []) as VotingPageData["relatedVotings"];
+      relatedVotings = (rv ?? []) as unknown as VotingPageData["relatedVotings"];
     }
   }
 
   return {
     header,
-    passed,
     clubs,
     seats,
     rebels,
     linkedPrint,
-    predictedStages,
-    promiseLink,
+    options: (optionRow.data?.options ?? []) as VotingPageData["options"],
     relatedVotings,
   };
 }

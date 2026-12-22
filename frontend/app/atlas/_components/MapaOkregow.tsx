@@ -109,7 +109,7 @@ export function MapaOkregow({ data }: { data: MapData }) {
     <section className="min-w-0">
       <SectionHead
         title="Mapa Polski po okręgach"
-        sub="41 okręgów wyborczych do Sejmu RP. Najedź lub kliknij okręg — szczegóły po prawej."
+        sub="Wybierz okręg, żeby zobaczyć jego posłów i ich obecność na głosowaniach."
         isMock={data.isMock}
       />
 

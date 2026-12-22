@@ -181,7 +181,7 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
         </span>
         </div>
         <span className="text-[12px] sm:text-[12px] leading-snug sm:ml-auto sm:text-right max-w-full">
-          Dane: mp_minister_reply_lag · n = {totalInterp} interpelacji od resortów z&nbsp;≥&nbsp;5 zapytaniami.
+          Na podstawie {totalInterp} pytań do resortów, które dostały ich co najmniej 5.
         </span>
       </div>
     </section>

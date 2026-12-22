@@ -29,25 +29,3 @@ export function computeBillOutcome(
   // amendment / minority / procedural / unclassified — never invent a bill claim.
   return "indeterminate";
 }
-
-const LABEL_PL: Record<BillOutcome, string> = {
-  passed: "ustawa przyjęta w trzecim czytaniu",
-  rejected: "ustawa odrzucona",
-  continues: "wniosek o odrzucenie odrzucony — projekt skierowany do dalszej pracy",
-  indeterminate: "głosowanie nad wnioskiem proceduralnym — etap projektu bez zmian",
-};
-
-export function billOutcomeLabel(outcome: BillOutcome): string {
-  return LABEL_PL[outcome];
-}
-
-/**
- * Whether the bill timeline continues past the Sejm vote.
- * - "passed":      yes — render Senate / Prezydent / Dz.U. stages
- * - "rejected":    no  — terminal
- * - "continues":   no  — bill goes back to committee, not to Senate
- * - "indeterminate": no — this vote alone doesn't move the bill out of Sejm
- */
-export function billAdvancesToSenate(outcome: BillOutcome): boolean {
-  return outcome === "passed";
-}

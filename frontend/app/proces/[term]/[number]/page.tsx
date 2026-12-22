@@ -12,7 +12,7 @@ import { ProcessContent } from "./_components/ProcessContent";
 // experience depends on no cached HTML. Without this, ISR/static could
 // freeze the sample. Build manifest confirmed this route stays "ƒ"
 // (dynamic).
-export const revalidate = 0;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,

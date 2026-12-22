@@ -8,7 +8,7 @@ export type VotingCase = {
   outcome: CaseOutcome; votes: StoryVote[];
 };
 
-const COLUMNS = "id,sitting,voting_number,date,title,topic,description,short_title,yes,no,abstain,majority_votes,motion_polarity,kind,print_number,print_title";
+const COLUMNS = "id,sitting,voting_number,date,title,topic,description,short_title,yes,no,abstain,majority_votes,motion_polarity,kind,options,print_number,print_title";
 
 function toCase(key: string, rows: Row[]): VotingCase {
   const votes = [...rows].sort((a, b) => a.voting_number - b.voting_number);

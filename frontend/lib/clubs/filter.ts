@@ -23,17 +23,3 @@ export function isUnaffiliated(clubId: string | null | undefined): boolean {
   if (clubId.toLowerCase().includes("niezrzesz")) return true;
   return false;
 }
-
-// Used in heatmap / discipline / voting-by-klub aggregates: drop the row
-// before rendering. Caller controls the row shape via the `key` getter.
-export function excludeUnaffiliated<T>(
-  rows: T[],
-  key: (row: T) => string | null | undefined,
-): T[] {
-  return rows.filter((r) => !isUnaffiliated(key(r)));
-}
-
-// Min member count for a klub to count as a meaningful aggregate. Below
-// this threshold (mostly singletons after defections), the klub still
-// renders in MP-level views but is excluded from "klub × klub" grids.
-export const MIN_KLUB_AGGREGATE = 3;

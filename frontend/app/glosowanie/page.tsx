@@ -4,7 +4,7 @@ import { DirectoryPage, DirectorySearch, StatusText, directoryHref, directorySty
 import { UrlSelect } from "@/components/directory/UrlSelect";
 import { getLatestSittingWithEvents, getSittingsIndex } from "@/lib/db/events";
 import { getSittingVotingCases, searchVotingCases, type VotingCase } from "@/lib/db/voting-directory";
-import { dateRangePl, fullDatePl, todayWarsaw } from "@/lib/format/dates-pl";
+import { dateRangePl, voteDatePl, todayWarsaw } from "@/lib/format/dates-pl";
 import { pluralPl } from "@/lib/format/relative-pl";
 import { voteMeaning } from "@/lib/weekly-stories";
 
@@ -21,7 +21,7 @@ function CaseRow({ item }: { item: VotingCase }) {
   return <li className={styles.row}>
     <p className={styles.rowMeta}>
       <StatusText tone={outcome.tone}>{outcome.label}</StatusText>
-      <time dateTime={item.date}>{fullDatePl(item.date)}</time>
+      <time dateTime={item.date}>{voteDatePl(item.date)}</time>
     </p>
     <h2><Link href={main ? `/glosowanie/${main.id}` : item.printNumber ? `/proces/10/${item.printNumber}` : `/glosowanie/${votes[0].id}`}>{item.title}</Link></h2>
     {outcome.detail && <p className={styles.lead}>{outcome.detail}</p>}

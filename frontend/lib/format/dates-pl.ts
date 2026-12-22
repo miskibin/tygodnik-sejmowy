@@ -6,6 +6,12 @@ export function fullDatePl(iso: string | null | undefined): string {
   return new Date(iso).toLocaleDateString("pl-PL", { timeZone: TZ, day: "numeric", month: "long", year: "numeric" });
 }
 
+/** Vote timestamps hold Warsaw time labelled as UTC, so late-evening votes
+ *  would jump to the next day if converted again. */
+export function voteDatePl(iso: string): string {
+  return fullDatePl(iso.slice(0, 10));
+}
+
 /** "17–18 grudnia 2026", "30 listopada – 2 grudnia 2026" */
 export function dateRangePl(first: string | null | undefined, last: string | null | undefined): string {
   if (!first) return "";

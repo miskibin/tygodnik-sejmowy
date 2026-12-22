@@ -83,7 +83,7 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
     <section className="min-w-0">
       <SectionHead
         title="Zgodność klubów w głosowaniach"
-        sub="Macierz % zgodności w głosowaniach plenarnych. Bazujemy na większości w klubie — dwa kluby „zgodne” w danym głosowaniu, jeśli ich modalny głos się pokrywa."
+        sub="Liczba w polu to odsetek głosowań, w których większość obu klubów zagłosowała tak samo."
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3 mb-4 sm:mb-5 font-sans text-[12px] items-stretch sm:items-center min-w-0">
@@ -232,13 +232,13 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
             </div>
           ) : (
             <div className="mb-4 p-4 border border-border" style={{ background: "var(--muted)" }}>
-              <div className="text-[12px] text-muted-foreground mb-1.5 font-medium">próba</div>
+              <div className="text-[12px] text-muted-foreground mb-1.5 font-medium">Porównaliśmy</div>
               <div className="text-[26px] font-normal text-foreground leading-tight">
                 {data.totalVotings.toLocaleString("pl-PL")}
                 <span className="text-muted-foreground text-[16px]"> głosowań</span>
               </div>
               <div className="font-sans text-[12px] text-muted-foreground mt-1">
-                X kadencja Sejmu RP — wszystkie głosowania z udziałem ≥ 2 z głównych klubów.
+                Obecna kadencja, głosowania z udziałem co najmniej dwóch z tych klubów.
               </div>
             </div>
           )}
@@ -252,14 +252,10 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
           )}
           {coalitionTop && (
             <p className="m-0 mb-3">
-              Najgęstszy klaster: {KLUB_LABELS[coalitionTop.a] ?? coalitionTop.a}–{KLUB_LABELS[coalitionTop.b] ?? coalitionTop.b}
+              Najczęściej zgodne kluby: {KLUB_LABELS[coalitionTop.a] ?? coalitionTop.a}–{KLUB_LABELS[coalitionTop.b] ?? coalitionTop.b}
               {" "}({Math.round(coalitionTop.v * 100)}%).
             </p>
           )}
-          <p className="m-0 text-[14px] text-muted-foreground italic">
-            Modalny głos klubu = opcja ZA/PRZECIW/WSTRZYM. z największą liczbą głosów członków klubu w danym głosowaniu.
-            Tie-break w kolejności ZA → PRZECIW → WSTRZYM.
-          </p>
         </aside>
       </div>
 

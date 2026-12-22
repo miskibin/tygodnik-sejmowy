@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ClubBadge } from "@/components/clubs/ClubBadge";
 import { MPAvatarPhoto } from "@/components/tygodnik/MPAvatar";
-import { TopicChips, AddresseeChip } from "./TopicChips";
-import { ToneBadge } from "./ToneBadge";
+import { TopicChips } from "./TopicChips";
 import { KLUB_LABELS } from "@/lib/atlas/constants";
+import { fullDatePl } from "@/lib/format/dates-pl";
 
 // Magazine-hero photo. Render at desktop size; CSS scales down on mobile
 // via the .ts-hero-avatar wrapper rule in globals.css. Keeps the layout
@@ -19,8 +19,6 @@ export function StatementHero({
   mpId,
   photoUrl,
   topicTags,
-  tone,
-  addressee,
   date,
   proceedingNumber,
   dayIdx,
@@ -33,18 +31,13 @@ export function StatementHero({
   mpId: number | null;
   photoUrl: string | null;
   topicTags: string[];
-  tone: string | null;
-  addressee: string | null;
   date: string | null;
   proceedingNumber: number | null;
   dayIdx: number | null;
 }) {
   const dt = date
-    ? new Date(date).toLocaleString("pl-PL", {
-        day: "numeric", month: "long", year: "numeric",
-        hour: "2-digit", minute: "2-digit",
-      })
-    : "—";
+    ? fullDatePl(date)
+    : "";
   const sittingLine = proceedingNumber != null
     ? `Posiedzenie ${proceedingNumber}${dayIdx != null ? `, dzień ${dayIdx}` : ""}`
     : null;
@@ -122,12 +115,10 @@ export function StatementHero({
               )}
             </div>
           )}
-          <div className="font-mono text-[12px] tracking-wide text-muted-foreground mb-2.5">
+          <div className="text-[14px] text-secondary-foreground mb-2.5">
             {sittingLine && <>{sittingLine} · </>}{dt}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <ToneBadge tone={tone} />
-            <AddresseeChip addressee={addressee} />
             <TopicChips tags={topicTags} />
           </div>
         </div>

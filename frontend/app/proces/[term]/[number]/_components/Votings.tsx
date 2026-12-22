@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ClubBadge } from "@/components/clubs/ClubBadge";
 import { isUnaffiliated } from "@/lib/clubs/filter";
 import type { ClubTally, LinkedVoting } from "@/lib/db/prints";
-import { fullDatePl } from "@/lib/format/dates-pl";
+import { voteDatePl } from "@/lib/format/dates-pl";
 import { chronologicalVotings } from "@/lib/process-evidence";
 import { voteMeaning } from "@/lib/weekly-stories";
 import styles from "./process.module.css";
@@ -16,7 +16,7 @@ function VoteRow({ vote, clubs }: { vote: LinkedVoting; clubs: ClubTally[] }) {
   });
   return <li>
     <Link href={`/glosowanie/${vote.votingId}`}>
-      <strong>{meaning.label}</strong> <small>{fullDatePl(vote.date)}</small>
+      <strong>{meaning.label}</strong> <small>{voteDatePl(vote.date)}</small>
       <p>{meaning.question}</p>
       {vote.kind !== "ON_LIST" && <p>{vote.yes} za, {vote.no} przeciw, {vote.abstain} wstrzymało się</p>}
     </Link>

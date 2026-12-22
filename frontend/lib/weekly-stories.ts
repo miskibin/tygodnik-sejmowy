@@ -6,7 +6,7 @@ export type StoryVote = {
   description: string | null; short_title: string | null; date: string;
   yes: number; no: number; abstain: number; majority_votes: number | null;
   motion_polarity: string | null;
-  kind?: string; options?: { name: string; votes: number }[];
+  kind?: string; options?: { name: string; votes: number }[] | null;
   sourceUrl?: string;
 };
 export type StoryStatement = {

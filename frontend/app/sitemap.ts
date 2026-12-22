@@ -2,6 +2,9 @@ import type { MetadataRoute } from "next";
 import { getAllActiveMps } from "@/lib/db/mps";
 import { getSittingsIndex } from "@/lib/db/prints";
 
+// Without this the page is frozen at build time and misses the nightly update.
+export const revalidate = 1800;
+
 const SITE_URL = "https://tygodniksejmowy.pl";
 
 // Sitemap regenerates on each build (or on request — Next.js treats

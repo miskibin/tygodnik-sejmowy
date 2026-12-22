@@ -21,7 +21,7 @@ export function SectionHead({
           <span
             className="text-[12px] px-1.5 py-0.5 border font-medium"
             style={{ borderColor: "var(--warning)", color: "var(--warning)" }}
-            title="Dane poglądowe — patrz komentarz TODO(data) w lib/db/atlas.ts"
+            title="Brak aktualnych danych"
           >
             dane poglądowe
           </span>

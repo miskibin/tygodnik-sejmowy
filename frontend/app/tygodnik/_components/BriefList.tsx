@@ -6,7 +6,7 @@ import { useState } from "react";
 import { flushSync } from "react-dom";
 import { ArrowLeft, ArrowRight, FileText, Search, X } from "lucide-react";
 import type { NextSittingInfo, SittingInfo } from "@/lib/events-types";
-import { dateRangePl as dateRange, fullDatePl } from "@/lib/format/dates-pl";
+import { dateRangePl as dateRange, voteDatePl } from "@/lib/format/dates-pl";
 import { pluralPl } from "@/lib/format/relative-pl";
 import type { WeeklyEdition } from "@/lib/db/weekly-stories";
 import { caseOutcome, DIGEST_LABEL, shortSummary, voteMeaning, weeklyDigest, type WeeklyStory } from "@/lib/weekly-stories";
@@ -42,7 +42,7 @@ function Story({ story, term }: { story: WeeklyStory; term: number }) {
     <div className={styles.storyContent}>
       <div className={styles.storyIntro}>
         <div className={styles.storyMeta}>
-          {date && <time dateTime={date}>{fullDatePl(date)}</time>}
+          {date && <time dateTime={date}>{voteDatePl(date)}</time>}
           {story.topics[0] && <span className={styles.topic}>{TOPICS[story.topics[0]].label}</span>}
           {story.prints[0] && <span>Druk {story.prints[0].number}</span>}
           {story.phase !== "Debata i głosowania" && !story.title.toLocaleLowerCase("pl").includes(story.phase.toLocaleLowerCase("pl")) && <span>{story.phase}</span>}

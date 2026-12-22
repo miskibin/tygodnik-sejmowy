@@ -33,29 +33,15 @@ async function loadWeeklyEdition(term: number, sitting: number): Promise<WeeklyE
   async function ballots(): Promise<StoryVote[]> {
     const out: StoryVote[] = [];
     for (let offset = 0; ; offset += 500) {
-      const { data, error } = await sb.from("votings")
-        .select("id, voting_number, title, topic, description, short_title, date, yes, no, abstain, majority_votes, motion_polarity, kind")
+      const { data, error } = await sb.from("voting_list_v")
+        .select("id, voting_number, title, topic, description, short_title, date, yes, no, abstain, majority_votes, motion_polarity, kind, options")
         .eq("term", term).eq("sitting", sitting).order("voting_number").range(offset, offset + 499);
       if (error) throw error;
-      out.push(...(data ?? []) as StoryVote[]);
+      out.push(...(data ?? []) as unknown as StoryVote[]);
       if ((data?.length ?? 0) < 500) return out;
     }
   }
   const [speeches, votes] = await Promise.all([statements(), ballots()]);
-  // The normalized table currently omits ON_LIST candidate totals. Read
-  // these from the official public source, with a bounded timeout. Missing
-  // candidate data must never turn aggregate zeroes into a failed motion.
-  await Promise.all(votes.filter(v => v.kind === "ON_LIST").map(async v => {
-    v.sourceUrl = `https://www.sejm.gov.pl/sejm${term}.nsf/agent.xsp?symbol=glosowania&NrKadencji=${term}&NrPosiedzenia=${sitting}&NrGlosowania=${v.voting_number}`;
-    try {
-      const response = await fetch(`https://api.sejm.gov.pl/sejm/term${term}/votings/${sitting}/${v.voting_number}`, { signal: AbortSignal.timeout(8000) });
-      if (!response.ok) return;
-      const body = await response.json();
-      if (Array.isArray(body.votingOptions)) v.options = body.votingOptions
-        .filter((o: { option?: unknown; votes?: unknown }) => typeof o.option === "string" && typeof o.votes === "number")
-        .map((o: { option: string; votes: number }) => ({ name: o.option, votes: o.votes }));
-    } catch { /* Render an explicit candidate-vote label and official link. */ }
-  }));
   const numbers = [...new Set([
     ...speeches.flatMap(s => transcriptContext(s.body_text)?.printNumbers ?? []),
     ...votes.flatMap(v => printNumbers(`${v.title} ${v.topic ?? ""}`)),

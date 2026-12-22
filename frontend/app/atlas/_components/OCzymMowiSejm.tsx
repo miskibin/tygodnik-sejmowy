@@ -70,7 +70,7 @@ export function OCzymMowiSejm({ data }: { data: TopicTrend }) {
     <section className="min-w-0">
       <SectionHead
         title="Tematy projektów ustaw"
-        sub={`Top tematy projektów ustaw w czasie. Próba: ${totalPrints.toLocaleString("pl-PL")} druków z ${data.buckets.length} kwartałów (X kadencja).`}
+        sub={`Czego dotyczyło ${totalPrints.toLocaleString("pl-PL")} projektów z kolejnych kwartałów tej kadencji.`}
       />
       <div
         className="border border-border p-3 sm:p-6 relative min-w-0 overflow-x-auto"
