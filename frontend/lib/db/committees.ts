@@ -516,20 +516,6 @@ export async function getCommitteeLinkedPrints(
   return arr.slice(0, limit);
 }
 
-export async function getCommitteeLinkedPrintCount(committeeId: number): Promise<number> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("process_stages")
-    .select("print_id", { count: "exact", head: false })
-    .eq("committee_id", committeeId)
-    .not("print_id", "is", null)
-    .limit(2000);
-  if (error) throw error;
-  const ids = new Set<number>();
-  for (const r of (data ?? []) as { print_id: number }[]) ids.add(r.print_id);
-  return ids.size;
-}
-
 // ---------------------------------------------------------------------------
 // Subcommittees — direct children only (V1; deeper hierarchy out of scope).
 

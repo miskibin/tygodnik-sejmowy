@@ -40,3 +40,11 @@ export function packUnits(units: LawUnit[], maxCharacters: number): { items: Law
   }
   return { items, omitted };
 }
+
+/** "Ustawa z dnia 26 czerwca 1974 r. Kodeks pracy." → "Kodeks pracy". */
+export function actName(title: string): string {
+  const name = title.replace(/^ustawa\s+z\s+dnia\s+\d{1,2}\s+\p{L}+\s+\d{4}\s*r\.?\s*[-–—]?\s*/iu, "").replace(/\.$/, "").trim();
+  if (!name) return title;
+  // "o prawach konsumenta" reads better with its noun.
+  return /^(?:o|w|zmieniająca)\s/i.test(name) ? `Ustawa ${name}` : name.charAt(0).toLocaleUpperCase("pl") + name.slice(1);
+}

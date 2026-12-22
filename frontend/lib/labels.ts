@@ -30,20 +30,8 @@ export function affectedGroupLabel(slug: string): string {
 
 export type Severity = "low" | "medium" | "high";
 
-export function severityDots(severity: Severity): string {
-  return severity === "high" ? "●●●" : severity === "medium" ? "●●○" : "●○○";
-}
-
 export function severityLabel(severity: Severity): string {
   return severity === "high" ? "mocno dotyczy" : severity === "medium" ? "dotyczy" : "lekko dotyczy";
-}
-
-export function severityColor(severity: Severity): string {
-  return severity === "high"
-    ? "var(--destructive)"
-    : severity === "medium"
-    ? "var(--warning)"
-    : "var(--muted-foreground)";
 }
 
 const PROMISE_STATUS_LABELS: Record<string, string> = {
@@ -83,26 +71,6 @@ const CATEGORY_LABELS: Record<string, string> = {
 export function documentCategoryLabel(category: string | null): string | null {
   if (!category) return null;
   return CATEGORY_LABELS[category] ?? null;
-}
-
-// Procedural/meta categories never carry a real citizen action. Defensive
-// fallback for the rare case where an older LLM run left a value in
-// `citizen_action` for one of these. Mirrors the list in the ETL prompt.
-const PROCEDURAL_CATEGORIES: ReadonlySet<string> = new Set([
-  "opinia_organu",
-  "autopoprawka",
-  "wniosek_organizacyjny",
-  "pismo_marszalka",
-  "uchwala_upamietniajaca",
-  "uchwala_senatu",
-  "wniosek_personalny",
-  "informacja",
-  "wotum_nieufnosci",
-  "weto_prezydenta",
-]);
-
-export function isProceduralCategory(c: string | null | undefined): boolean {
-  return !!c && PROCEDURAL_CATEGORIES.has(c);
 }
 
 // Sponsor authority — coarse origin of the bill, from `prints.sponsor_authority`.
@@ -173,24 +141,6 @@ export function opinionSourceLabel(code: string | null): string | null {
 export function opinionSourceShort(code: string | null): string | null {
   if (!code) return null;
   return OPINION_SOURCE_SHORT[code] ?? code;
-}
-
-// Format est_population (raw integer) as a short Polish phrase.
-//   2_600_000 → "2,6 mln"
-//   600_000   → "600 tys."
-//   12_000    → "12 tys."
-//   543       → "543"
-export function formatPopulation(n: number | null | undefined): string | null {
-  if (n == null || !Number.isFinite(n) || n <= 0) return null;
-  if (n >= 1_000_000) {
-    const m = n / 1_000_000;
-    return `${m.toLocaleString("pl-PL", { maximumFractionDigits: 1 })} mln`;
-  }
-  if (n >= 1_000) {
-    const k = Math.round(n / 1_000);
-    return `${k.toLocaleString("pl-PL")} tys.`;
-  }
-  return n.toLocaleString("pl-PL");
 }
 
 // Strips, in order of likelihood, the prefixes that precede actual speech content

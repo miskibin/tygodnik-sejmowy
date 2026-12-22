@@ -48,7 +48,7 @@ export function MobileNav() {
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4">
-          <div className="text-[11px] text-muted-foreground px-3 pb-2 font-medium">
+          <div className="text-[12px] text-muted-foreground px-3 pb-2 font-medium">
             Główne
           </div>
           {SIDEBAR_MAIN_NAV.map((item) => {

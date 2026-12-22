@@ -34,16 +34,16 @@ export function CommitteeRow({ c, activity }: CommitteeRowProps) {
         <div className="flex items-center justify-center pt-[3px]">
           <ActivityDot tier={tier} />
         </div>
-        <div className="text-[11px] tracking-wide text-muted-foreground font-medium">{c.code}</div>
+        <div className="text-[12px] tracking-wide text-muted-foreground font-medium">{c.code}</div>
         <div className="text-[15px] leading-snug min-w-0 break-words">{c.name}</div>
         <div
-          className={`font-mono text-[11px] text-right md:text-left tabular-nums ${activityClass(tier)}`}
+          className={`font-mono text-[12px] text-right md:text-left tabular-nums ${activityClass(tier)}`}
           aria-label="Posiedzenia w ostatnich 30 dniach"
         >
           <span className="md:hidden">{last ?? activityLabel(activity)}</span>
           <span className="hidden md:inline">{activityLabel(activity)}</span>
         </div>
-        <div className="hidden md:block font-sans text-[11px] text-muted-foreground text-right tabular-nums">
+        <div className="hidden md:block font-sans text-[12px] text-muted-foreground text-right tabular-nums">
           {last ?? "—"}
         </div>
       </div>

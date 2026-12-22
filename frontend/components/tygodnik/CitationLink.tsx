@@ -135,7 +135,7 @@ export function CitationText({
             <a
               key={i}
               href={`/mowa/${tok.id}`}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[11px] text-muted-foreground hover:bg-muted font-medium"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[12px] text-muted-foreground hover:bg-muted font-medium"
               style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
               title={`Wypowiedź ${tok.id}`}
             >

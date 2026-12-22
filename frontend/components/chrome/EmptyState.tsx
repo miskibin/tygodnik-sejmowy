@@ -23,7 +23,7 @@ export function EmptyState({
       <section className="border-b border-rule">
         <div className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-14 pt-8 pb-5">
           {kicker && (
-            <div className="font-sans text-[11px] text-muted-foreground mb-2 font-medium">
+            <div className="font-sans text-[12px] text-muted-foreground mb-2 font-medium">
               {kicker}
             </div>
           )}

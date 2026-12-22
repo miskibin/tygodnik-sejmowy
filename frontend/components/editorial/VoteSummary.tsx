@@ -22,7 +22,7 @@ export function VoteSummary({ vote, notParticipating, decision = false }: {
 
   return <section className={styles.voteCard} aria-label={`Głosowanie nr ${vote.voting_number}`}>
     <div className={styles.cardMeta}>
-      <span>{decision ? `Ostatnie głosowanie · ${new Date(vote.date).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "long", year: "numeric" })}` : "Wynik głosowania"}</span>
+      <span>{decision ? `Głosowanie w Sejmie · ${new Date(vote.date).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "long", year: "numeric" })}` : "Wynik głosowania"}</span>
     </div>
     {decision && <h2 className={styles.decision}>{meaning.label}</h2>}
     {candidateVote ? <>

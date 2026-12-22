@@ -97,7 +97,7 @@ function FeedVariant(
   const printRefs = props.printRefs ?? [];
   return (
     <article className="grid gap-5 py-5 px-1 border-b border-border md:[grid-template-columns:130px_1fr]">
-      <div className="font-mono text-[11px] text-muted-foreground tracking-wide leading-snug">
+      <div className="font-mono text-[12px] text-muted-foreground tracking-wide leading-snug">
         <div className="text-secondary-foreground">{formatShortDate(props.date)}</div>
         {sittingLine && <div className="mt-0.5">{sittingLine}</div>}
       </div>
@@ -117,20 +117,20 @@ function FeedVariant(
           )}
         </div>
         {props.function && (
-          <div className="font-sans text-[11px] text-muted-foreground mb-1.5 mt-0.5 font-medium">
+          <div className="font-sans text-[12px] text-muted-foreground mb-1.5 mt-0.5 font-medium">
             {props.function}
           </div>
         )}
         {agendaTopic && (
           <div className="text-[12.5px] italic text-secondary-foreground mt-1 mb-0.5 leading-snug">
-            <span className="not-italic font-sans text-[11px] text-muted-foreground mr-1.5 font-medium">
+            <span className="not-italic font-sans text-[12px] text-muted-foreground mr-1.5 font-medium">
               Punkt
             </span>
             {agendaTopic}
           </div>
         )}
         {props.processTitle && props.processTitle !== agendaTopic && (
-          <div className="text-[11.5px] text-muted-foreground leading-snug">
+          <div className="text-[12px] text-muted-foreground leading-snug">
             {props.processTitle}
           </div>
         )}
@@ -138,7 +138,7 @@ function FeedVariant(
           {props.excerpt}
         </p>
         {printRefs.length > 0 && (
-          <div className="flex gap-1.5 flex-wrap mt-2 font-sans text-[10.5px]">
+          <div className="flex gap-1.5 flex-wrap mt-2 font-sans text-[12px]">
             {printRefs.slice(0, 6).map((p) => {
               const dim = p.source === "title_regex";
               return (
@@ -167,7 +167,7 @@ function FeedVariant(
             )}
           </div>
         )}
-        <div className="flex gap-4 flex-wrap mt-2.5 font-sans text-[11px]">
+        <div className="flex gap-4 flex-wrap mt-2.5 font-sans text-[12px]">
           <Link
             href={`/mowa/${props.id}`}
             className="text-foreground underline decoration-dotted underline-offset-4 hover:decoration-solid"
@@ -199,11 +199,11 @@ function InlineVariant(
       style={{ gridTemplateColumns: "76px 1fr" }}
     >
       <div className="pt-0.5">
-        <div className="font-mono text-[11px] text-muted-foreground tracking-wide leading-tight">
+        <div className="font-mono text-[12px] text-muted-foreground tracking-wide leading-tight">
           {formatShortDate(props.date)}
         </div>
         {props.proceedingNumber != null && (
-          <div className="font-mono text-[9.5px] text-border tracking-wide leading-tight mt-0.5">
+          <div className="font-mono text-[12px] text-border tracking-wide leading-tight mt-0.5">
             pos. {props.proceedingNumber}
           </div>
         )}
@@ -212,7 +212,7 @@ function InlineVariant(
         <div className="flex flex-wrap items-baseline gap-2 mb-1.5">
           {props.rapporteur && (
             <span
-              className="font-sans text-[11px] px-1.5 py-0.5 rounded-sm font-medium"
+              className="font-sans text-[12px] px-1.5 py-0.5 rounded-sm font-medium"
               style={{ color: "var(--destructive)", border: "1px solid var(--destructive)" }}
             >
               sprawozdawca
@@ -220,14 +220,14 @@ function InlineVariant(
           )}
           {props.secretary && (
             <span
-              className="font-sans text-[11px] px-1.5 py-0.5 rounded-sm font-medium"
+              className="font-sans text-[12px] px-1.5 py-0.5 rounded-sm font-medium"
               style={{ color: "var(--warning)", border: "1px solid var(--warning)" }}
             >
               sekretarz
             </span>
           )}
           {props.function && !props.rapporteur && !props.secretary && (
-            <span className="font-sans text-[11px] text-muted-foreground font-medium">
+            <span className="font-sans text-[12px] text-muted-foreground font-medium">
               {props.function}
             </span>
           )}
@@ -250,7 +250,7 @@ function HitVariant(props: Extract<StatementCardProps, { variant: "hit" }>) {
         href={`/mowa/${props.id}`}
         className="block py-5 px-1 hover:bg-muted"
       >
-        <div className="flex items-baseline justify-between gap-4 mb-2 font-sans text-[11px] font-medium">
+        <div className="flex items-baseline justify-between gap-4 mb-2 font-sans text-[12px] font-medium">
           <span className="text-secondary-foreground">
             Wystąpienie · kad. {props.term}
             {props.speakerName ? ` · ${props.speakerName}` : ""}
@@ -260,7 +260,7 @@ function HitVariant(props: Extract<StatementCardProps, { variant: "hit" }>) {
           </span>
         </div>
         {props.function && (
-          <div className="font-sans text-[11px] text-muted-foreground mb-1">{props.function}</div>
+          <div className="font-sans text-[12px] text-muted-foreground mb-1">{props.function}</div>
         )}
         <div className="italic text-[15px] text-foreground leading-snug">
           {props.excerpt}
@@ -272,7 +272,7 @@ function HitVariant(props: Extract<StatementCardProps, { variant: "hit" }>) {
             href={props.transcriptUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="font-sans text-[10.5px] text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground"
+            className="font-sans text-[12px] text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground"
           >
             ↗ stenogram (PDF)
           </a>
@@ -293,7 +293,7 @@ function RelatedVariant(
       >
         <div className="flex items-baseline justify-between gap-3 mb-1.5">
           <ToneBadge tone={props.tone ?? null} />
-          <span className="font-mono text-[10px] text-muted-foreground">
+          <span className="font-mono text-[12px] text-muted-foreground">
             {formatLongDate(props.date)}
             {props.proceedingNumber != null && ` · pos. ${props.proceedingNumber}`}
           </span>

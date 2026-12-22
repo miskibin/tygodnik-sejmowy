@@ -58,7 +58,7 @@ export function DyscyplinaPartyjna({ data }: { data: DisciplineRow[] }) {
                         style={{ width: `${pct}%`, background: color }}
                       />
                     </div>
-                    <div className="font-mono text-[10px] text-muted-foreground mt-1">
+                    <div className="font-mono text-[12px] text-muted-foreground mt-1">
                       ~{Math.round(d.totalMembersAvg)} posłów / głos. · {d.votings} głosowań
                     </div>
                   </div>
@@ -68,7 +68,7 @@ export function DyscyplinaPartyjna({ data }: { data: DisciplineRow[] }) {
                     <ClubLogo klub={d.klub} size={20} />
                     {klubLabel}
                   </div>
-                  <div className="grid grid-cols-2 gap-y-1.5 font-mono text-[11px]">
+                  <div className="grid grid-cols-2 gap-y-1.5 font-mono text-[12px]">
                     <span className="text-muted-foreground">lojalność średnia</span>
                     <span className="text-right text-foreground font-semibold">{pct.toFixed(1)}%</span>
                     <span className="text-muted-foreground">odstępstw</span>

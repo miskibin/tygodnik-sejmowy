@@ -53,7 +53,7 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3 mb-4 sm:mb-5 font-sans text-[12px] items-stretch sm:items-center min-w-0">
-        <span className="text-muted-foreground text-[11px] shrink-0 font-medium">sortuj</span>
+        <span className="text-muted-foreground text-[12px] shrink-0 font-medium">sortuj</span>
         <div className="min-w-0 w-full max-w-full overflow-x-auto pb-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 sm:overflow-visible">
         <ToggleGroup
           type="single"
@@ -69,7 +69,7 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
           ))}
         </ToggleGroup>
         </div>
-        <span className="text-muted-foreground text-[11px] shrink-0 sm:ml-1 font-medium">filtr</span>
+        <span className="text-muted-foreground text-[12px] shrink-0 sm:ml-1 font-medium">filtr</span>
         <div className="min-w-0 w-full max-w-full overflow-x-auto pb-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 sm:overflow-visible">
         <ToggleGroup
           type="single"
@@ -111,7 +111,7 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
                       <div className="text-[16px] text-foreground font-medium leading-tight">
                         {m.name}
                       </div>
-                      <div className="font-sans text-[11px] text-muted-foreground mt-0.5">
+                      <div className="font-sans text-[12px] text-muted-foreground mt-0.5">
                         Min. {m.resort}
                       </div>
                     </div>
@@ -128,11 +128,11 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
                           style={{ width: `${w}%`, background: barColor }}
                         />
                       </div>
-                      <div className="font-mono text-[11px] text-foreground font-semibold shrink-0 whitespace-nowrap tabular-nums">
+                      <div className="font-mono text-[12px] text-foreground font-semibold shrink-0 whitespace-nowrap tabular-nums">
                         {m.avgDays} dni
                       </div>
                     </div>
-                    <div className="font-mono text-[11px] text-muted-foreground leading-tight md:text-right md:col-start-3 flex md:block justify-between gap-3">
+                    <div className="font-mono text-[12px] text-muted-foreground leading-tight md:text-right md:col-start-3 flex md:block justify-between gap-3">
                       {m.count} interp.
                       <br />
                       <span style={{ color: m.late > 20 ? "var(--destructive)" : "var(--muted-foreground)" }}>
@@ -145,10 +145,10 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
                   <div className="text-[18px] text-foreground font-medium mb-1 leading-tight">
                     {m.name}
                   </div>
-                  <div className="font-sans text-[11px] text-muted-foreground mb-3">
+                  <div className="font-sans text-[12px] text-muted-foreground mb-3">
                     Min. {m.resort}
                   </div>
-                  <div className="grid grid-cols-2 gap-y-1.5 font-mono text-[11px]">
+                  <div className="grid grid-cols-2 gap-y-1.5 font-mono text-[12px]">
                     <span className="text-muted-foreground">śr. czas odpowiedzi</span>
                     <span className="text-right text-foreground font-semibold" style={{ color: overLimit ? "var(--destructive)" : "var(--foreground)" }}>
                       {m.avgDays} dni
@@ -169,7 +169,7 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
         </div>
       )}
 
-      <div className="mt-4 font-sans text-[11px] text-muted-foreground flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:items-center">
+      <div className="mt-4 font-sans text-[12px] text-muted-foreground flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:items-center">
         <div className="flex flex-wrap gap-x-4 gap-y-1 items-center">
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block w-3 h-2" style={{ background: "var(--destructive)" }} />
@@ -180,7 +180,7 @@ export function NajwolniejsiMinistrowie({ data }: { data: SlowMinisters }) {
           limit ustawowy
         </span>
         </div>
-        <span className="text-[10px] sm:text-[11px] leading-snug sm:ml-auto sm:text-right max-w-full">
+        <span className="text-[12px] sm:text-[12px] leading-snug sm:ml-auto sm:text-right max-w-full">
           Dane: mp_minister_reply_lag · n = {totalInterp} interpelacji od resortów z&nbsp;≥&nbsp;5 zapytaniami.
         </span>
       </div>

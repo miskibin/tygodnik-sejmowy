@@ -65,7 +65,7 @@ export function NotFoundPage({
         </h1>
 
         {id != null && id !== "" && (
-          <div className="mt-3 text-[11px] text-muted-foreground font-medium">
+          <div className="mt-3 text-[12px] text-muted-foreground font-medium">
             id <span className="text-foreground">{String(id)}</span>
           </div>
         )}

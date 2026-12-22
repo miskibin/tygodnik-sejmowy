@@ -1,6 +1,6 @@
 .voteCard { padding:22px; width:100%; border:1px solid var(--border); border-radius:6px; background:color-mix(in srgb,var(--background) 55%,var(--muted)); }
 .cardMeta { display:flex; justify-content:space-between; gap:16px; align-items:baseline; font-size:14px; font-weight:600; }
-.cardMeta > span:last-child:not(:first-child) { font-size:11px; font-weight:400; color:var(--muted-foreground); white-space:nowrap; }
+.cardMeta > span:last-child:not(:first-child) { font-size:12px; font-weight:400; color:var(--muted-foreground); white-space:nowrap; }
 .decision { font-family:var(--font-source-serif),Georgia,serif; font-size:30px; font-weight:400; line-height:1.25; margin:8px 0 28px; text-wrap:pretty; }
 .voteCard:has(.decision) .cardMeta { font-size:13px; font-weight:400; color:var(--muted-foreground); }
 .counts { display:grid; gap:12px; margin:16px 0 18px; font-variant-numeric:tabular-nums; }

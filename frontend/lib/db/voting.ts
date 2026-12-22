@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabase } from "@/lib/supabase";
-import type { SeatVote } from "@/components/tygodnik/HemicycleChart";
+
 
 export type VotingHeader = {
   voting_id: number;
@@ -37,40 +37,6 @@ export type ClubTallyRow = {
   total: number;
 };
 
-export type VotingListItem = {
-  id: number;
-  voting_number: number;
-  title: string;
-  date: string;
-  sitting: number;
-  yes: number;
-  no: number;
-  abstain: number;
-};
-
-export async function getAllVotings(term = 10): Promise<VotingListItem[]> {
-  const sb = supabase();
-  const PAGE = 1000;
-  const rows: VotingListItem[] = [];
-  let from = 0;
-  // Term 10 has thousands of votings; PostgREST caps each request at ~1000 rows.
-  while (true) {
-    const { data, error } = await sb
-      .from("votings")
-      .select("id, voting_number, title, date, sitting, yes, no, abstain")
-      .eq("term", term)
-      .order("date", { ascending: false })
-      .order("voting_number", { ascending: false })
-      .range(from, from + PAGE - 1);
-    if (error) throw error;
-    const batch = (data ?? []) as VotingListItem[];
-    rows.push(...batch);
-    if (batch.length < PAGE) break;
-    from += PAGE;
-  }
-  return rows;
-}
-
 export async function getVotingHeader(votingId: number): Promise<VotingHeader | null> {
   const sb = supabase();
   const { data, error } = await sb
@@ -101,64 +67,6 @@ export async function getVotingHeader(votingId: number): Promise<VotingHeader | 
     kind: (data.kind as string) ?? null,
     motion_polarity: (data.motion_polarity as VotingHeader["motion_polarity"]) ?? null,
   };
-}
-
-export async function getVotingClubs(votingId: number): Promise<ClubTallyRow[]> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("voting_by_club_mv")
-    .select("club_short, club_name, yes, no, abstain, not_voting, total")
-    .eq("voting_id", votingId);
-  if (error) throw error;
-  return (data ?? []) as ClubTallyRow[];
-}
-
-export async function getVotingSeats(votingId: number): Promise<SeatVote[]> {
-  const sb = supabase();
-  // Page through if needed; PostgREST default cap is 1000 rows — 460 MPs fits.
-  const { data, error } = await sb
-    .from("votes")
-    .select("mp_id, club_ref, vote")
-    .eq("voting_id", votingId);
-  if (error) throw error;
-  return (data ?? []) as SeatVote[];
-}
-
-export type VotingFullPayload = {
-  header: VotingHeader;
-  clubs: ClubTallyRow[];
-  seats: SeatVote[];
-  linkedPrint: { number: string; short_title: string | null } | null;
-};
-
-export async function getVotingFull(votingId: number): Promise<VotingFullPayload | null> {
-  const sb = supabase();
-  const [header, clubs, seats] = await Promise.all([
-    getVotingHeader(votingId),
-    getVotingClubs(votingId),
-    getVotingSeats(votingId),
-  ]);
-  if (!header) return null;
-  // Linked print via voting_print_links role priority.
-  const { data: linksRaw } = await sb
-    .from("voting_print_links")
-    .select("print_id, role")
-    .eq("voting_id", votingId);
-  let linkedPrint: VotingFullPayload["linkedPrint"] = null;
-  if (linksRaw && linksRaw.length > 0) {
-    const ROLE_RANK: Record<string, number> = {
-      sprawozdanie: 1, main: 2, joint: 3, poprawka: 4, autopoprawka: 5,
-    };
-    const top = [...linksRaw as Array<{ print_id: number; role: string }>]
-      .sort((a, b) => (ROLE_RANK[a.role] ?? 9) - (ROLE_RANK[b.role] ?? 9))[0];
-    const { data: pr } = await sb
-      .from("prints")
-      .select("number, short_title")
-      .eq("id", top.print_id)
-      .maybeSingle();
-    if (pr) linkedPrint = { number: pr.number as string, short_title: (pr.short_title as string) ?? null };
-  }
-  return { header, clubs, seats, linkedPrint };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

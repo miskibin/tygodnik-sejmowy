@@ -178,7 +178,7 @@ export function QuarterlyTrendChart({ rows }: { rows: PollTrendRow[] }) {
 
   return (
     <section className="min-w-0">
-      <div className="text-[11px] text-muted-foreground mb-2 font-medium">
+      <div className="text-[12px] text-muted-foreground mb-2 font-medium">
         Sześć miesięcy poparcia · {quarterStartLabel(firstQuarter)} – {quarterStartLabel(lastQuarter)}
       </div>
       <p className="text-secondary-foreground text-[15px] sm:text-[16px] leading-[1.55] max-w-[720px] mb-7 sm:mb-9 text-pretty">
@@ -220,7 +220,7 @@ export function QuarterlyTrendChart({ rows }: { rows: PollTrendRow[] }) {
                   </span>
                 </div>
                 <span
-                  className="text-[11px] shrink-0 font-medium"
+                  className="text-[12px] shrink-0 font-medium"
                   style={{ color: trend.tone }}
                 >
                   {trend.label}

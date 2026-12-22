@@ -10,9 +10,9 @@ export function SondazeHero({ rows, lastUpdateLabel }: { rows: PollAverageRow[];
       <h2 className="text-xl font-medium">Średnia z ostatnich 30 dni</h2>
       {top ? <p className="mt-4 text-lg">{partyLabel(top.party_code)}: <strong>{top.percentage_avg.toLocaleString("pl-PL", { maximumFractionDigits: 1 })}%</strong></p>
         : <p className="mt-4 text-sm text-muted-foreground">Brak sondaży w tym okresie.</p>}
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Średnia ważona: nowsze sondaże mają większą wagę. Model mandatów zakłada próg 5% dla każdej listy i jeden okręg. Nie odwzorowuje wyniku wyborów.</p>
+      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Nowsze sondaże liczą się mocniej. Podział mandatów to uproszczenie: traktuje całą Polskę jak jeden okręg, więc wynik wyborów byłby inny.</p>
       <p className="mt-4 text-xs text-muted-foreground">Aktualizacja danych: {lastUpdateLabel}</p>
     </div>
-    <div><h2 className="mb-4 text-xl font-medium">Podział mandatów w modelu</h2><SeatProjection rows={rows} compact /></div>
+    <div><h2 className="mb-4 text-xl font-medium">Orientacyjny podział mandatów</h2><SeatProjection rows={rows} compact /></div>
   </section>;
 }

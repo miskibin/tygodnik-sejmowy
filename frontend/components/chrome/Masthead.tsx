@@ -142,7 +142,7 @@ export function Masthead() {
           >
             <SearchIcon className="size-3.5" aria-hidden="true" />
             <span className="text-[12px]">Szukaj</span>
-            <kbd className="hidden xl:inline font-mono text-[10px] px-1.5 py-0.5 border border-border rounded text-muted-foreground">
+            <kbd className="hidden xl:inline font-mono text-[12px] px-1.5 py-0.5 border border-border rounded text-muted-foreground">
               Ctrl K
             </kbd>
           </button>

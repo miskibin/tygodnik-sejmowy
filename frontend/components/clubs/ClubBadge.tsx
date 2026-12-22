@@ -147,7 +147,7 @@ export function ClubBadge({
       className={`inline-flex items-center gap-1.5 align-middle${className ? ` ${className}` : ""}`}
     >
       {logo}
-      <span className="font-mono text-[11px] text-secondary-foreground">{shortLabel}</span>
+      <span className="font-mono text-[12px] text-secondary-foreground">{shortLabel}</span>
     </span>
   );
 }

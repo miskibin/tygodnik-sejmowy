@@ -96,7 +96,7 @@ export function SeatProjection({ rows, compact = false }: { rows: PollAverageRow
         <header className="mb-6 pb-3.5 border-b border-rule grid min-w-0 items-start gap-4 sm:items-baseline sm:gap-5 [grid-template-columns:minmax(0,44px)_minmax(0,1fr)] sm:[grid-template-columns:minmax(0,60px)_minmax(0,1fr)]">
           <div className="italic font-normal text-destructive leading-[0.9] text-[clamp(2.25rem,9vw,3.5rem)] sm:text-[56px]">B</div>
           <div className="min-w-0">
-            <div className="font-sans text-[11px] text-muted-foreground mb-1.5 font-medium">Gdyby wybory dziś · projekcja 460 mandatów</div>
+            <div className="font-sans text-[12px] text-muted-foreground mb-1.5 font-medium">Gdyby wybory dziś · projekcja 460 mandatów</div>
             <h2 className="font-medium m-0 leading-[1.05] text-[clamp(1.5rem,5.5vw,2.25rem)] tracking-[-0.01em]">Projekcja sali</h2>
             <p className="m-0 mt-2 text-secondary-foreground leading-[1.5] max-w-[720px] text-[15px] sm:text-base">
               Mandaty rozdzielone proporcjonalnie metodą największej reszty wśród partii powyżej {SEJM_THRESHOLD_PCT}% progu.
@@ -191,7 +191,7 @@ export function SeatProjection({ rows, compact = false }: { rows: PollAverageRow
       )}
 
       {!compact && subThreshold.length > 0 && (
-        <p className="mt-4 font-mono text-[10px] text-muted-foreground tracking-wide italic">
+        <p className="mt-4 font-mono text-[12px] text-muted-foreground tracking-wide italic">
           Pod progiem {SEJM_THRESHOLD_PCT}% (0 mandatów):{" "}
           {subThreshold.map((a, i) => (
             <span key={a.party_code}>
@@ -219,12 +219,12 @@ function Block({ label, seats, threshold, hint }: { label: string; seats: number
   const overMajority = seats >= threshold;
   return (
     <div className="p-3 sm:p-4 bg-muted border border-border min-w-0">
-      <div className="text-[11px] text-muted-foreground mb-1.5 leading-snug font-medium">{label}</div>
+      <div className="text-[12px] text-muted-foreground mb-1.5 leading-snug font-medium">{label}</div>
       <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 mb-2">
         <span className="text-[28px] sm:text-[32px] font-medium text-foreground leading-none tabular-nums" style={{ letterSpacing: "-0.02em" }}>{seats}</span>
         <span className="font-mono text-[12px] text-muted-foreground">/ {SEJM_SEATS}</span>
         {overMajority && (
-          <span className="sm:ml-auto text-[11px] text-success font-medium">Większość</span>
+          <span className="sm:ml-auto text-[12px] text-success font-medium">Większość</span>
         )}
       </div>
       <div className="h-1 relative border border-border bg-background mb-2">

@@ -46,7 +46,7 @@ export function RecentPollsList({ rows, averages }: { rows: RecentPollRow[]; ave
       <div className="border-t border-border">
         {/* Header row (desktop) */}
         <div
-          className="hidden md:grid items-baseline py-2.5 text-[11px] text-muted-foreground border-b border-border font-medium"
+          className="hidden md:grid items-baseline py-2.5 text-[12px] text-muted-foreground border-b border-border font-medium"
           style={{ gridTemplateColumns: "minmax(120px, 1.3fr) 90px 60px minmax(220px, 2.4fr) minmax(80px, 0.9fr)", columnGap: 16 }}
         >
           <span>Pracownia</span>
@@ -71,12 +71,12 @@ export function RecentPollsList({ rows, averages }: { rows: RecentPollRow[]; ave
               <div className="md:hidden space-y-2.5 font-sans">
                 <div className="flex items-baseline justify-between gap-2 min-w-0">
                   <span className="text-[15px] font-medium truncate">{p.pollster}</span>
-                  <span className="font-mono text-[10.5px] text-muted-foreground shrink-0">
+                  <span className="font-mono text-[12px] text-muted-foreground shrink-0">
                     {fmtRange(p.conducted_at_start, p.conducted_at_end)}
                   </span>
                 </div>
                 <StackedBar segments={segments} />
-                <div className="flex items-baseline justify-between gap-3 font-mono text-[10.5px] text-muted-foreground">
+                <div className="flex items-baseline justify-between gap-3 font-mono text-[12px] text-muted-foreground">
                   <span>
                     n = <span className="text-foreground">{p.sample_size ? p.sample_size.toLocaleString("pl-PL") : "—"}</span>
                   </span>
@@ -94,10 +94,10 @@ export function RecentPollsList({ rows, averages }: { rows: RecentPollRow[]; ave
                 style={{ gridTemplateColumns: "minmax(120px, 1.3fr) 90px 60px minmax(220px, 2.4fr) minmax(80px, 0.9fr)", columnGap: 16 }}
               >
                 <span className="text-[16px] text-foreground truncate">{p.pollster}</span>
-                <span className="font-mono text-[11px] text-secondary-foreground tabular-nums">
+                <span className="font-mono text-[12px] text-secondary-foreground tabular-nums">
                   {fmtRange(p.conducted_at_start, p.conducted_at_end)}
                 </span>
-                <span className="font-mono text-[11px] text-muted-foreground text-right tabular-nums">
+                <span className="font-mono text-[12px] text-muted-foreground text-right tabular-nums">
                   {p.sample_size ? p.sample_size.toLocaleString("pl-PL") : "—"}
                 </span>
                 <StackedBar segments={segments} lookup={lookup} order={order} />
@@ -107,12 +107,12 @@ export function RecentPollsList({ rows, averages }: { rows: RecentPollRow[]; ave
                       href={p.source_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-mono text-[10px] tracking-wider lowercase text-destructive hover:underline"
+                      className="font-mono text-[12px] tracking-wider lowercase text-destructive hover:underline"
                     >
                       {sourceDomain(p.source_url)} ↗
                     </a>
                   ) : (
-                    <span className="font-mono text-[10px] text-muted-foreground italic">brak</span>
+                    <span className="font-mono text-[12px] text-muted-foreground italic">brak</span>
                   )}
                 </span>
               </div>
@@ -134,7 +134,7 @@ function StackedBar({
   order?: string[];
 }) {
   const total = segments.reduce((s, x) => s + x.pct, 0);
-  if (total === 0) return <div className="font-mono text-[11px] text-muted-foreground italic">brak danych</div>;
+  if (total === 0) return <div className="font-mono text-[12px] text-muted-foreground italic">brak danych</div>;
   return (
     <div className="min-w-0">
       <div className="flex h-6 overflow-hidden" style={{ background: "var(--muted)" }}>
@@ -145,7 +145,7 @@ function StackedBar({
             <div
               key={s.code}
               title={`${partyLabel(s.code)} ${fmtPct(s.pct)}%`}
-              className="flex items-center justify-center font-mono text-[10px] font-semibold text-background overflow-hidden whitespace-nowrap"
+              className="flex items-center justify-center font-mono text-[12px] font-semibold text-background overflow-hidden whitespace-nowrap"
               style={{ width: `${widthPct}%`, background: partyColor(s.code), minWidth: 0 }}
             >
               {widthPct >= 6 ? s.pct.toFixed(1) : ""}
@@ -155,7 +155,7 @@ function StackedBar({
       </div>
       {/* Inline numeric labels under the bar for the top 5 parties */}
       {order && lookup && (
-        <div className="hidden lg:flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 font-mono text-[10px] text-muted-foreground">
+        <div className="hidden lg:flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 font-mono text-[12px] text-muted-foreground">
           {order.slice(0, 5).map((code) => {
             const v = lookup.get(code);
             return (

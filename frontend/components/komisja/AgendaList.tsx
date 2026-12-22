@@ -30,7 +30,7 @@ export function AgendaList({ items, max = 10 }: { items: AgendaItem[]; max?: num
       )}
       {hidden.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer font-sans text-[11px] text-muted-foreground hover:text-foreground font-medium">
+          <summary className="cursor-pointer font-sans text-[12px] text-muted-foreground hover:text-foreground font-medium">
             + {hidden.length} {hidden.length === 1 ? "punkt" : "pozostałych punktów"}
           </summary>
           <div className="mt-2">

@@ -4,17 +4,10 @@ import { useState, useEffect, useRef, type ReactNode } from "react";
 
 export type TabStripItem = { id: string; label: string; count?: number | null };
 
-// Shared edge-to-edge tab strip used by /sondaze and /posel/[mpId].
+// Shared edge-to-edge tab strip used by /sondaze.
 //
-// The negative-margin trick is what makes the strip bleed past its
-// container's padding — callers pass `edgeBleedClass` matching their
-// outer horizontal padding (e.g. "-mx-4 md:-mx-8 lg:-mx-14") and the
-// inner scroller re-applies the same padding via `edgePadClass`.
-//
-// Active tab is also synced with `location.hash` so deep links like
-// /posel/426#wydatki open directly on that tab — useful for SEO snippets
-// and for in-page anchors like the "Wydatki biura → Zobacz rozbicie" CTA
-// in the MP profile hero.
+// The active tab follows `location.hash`, so /sondaze#koalicje opens on it.
+// `edgeBleedClass` must match the container's horizontal padding.
 export function TabStrip({
   tabs,
   panels,
@@ -35,13 +28,7 @@ export function TabStrip({
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Sync from hash on mount + on hashchange. We only switch when the hash
-  // matches a known tab id — strangers (e.g. fragment from another section)
-  // don't reset the panel. On hashchange (external navigation, e.g. an
-  // in-page anchor like the "Wydatki biura → Zobacz rozbicie" CTA in the
-  // hero), also scroll the tab strip into view so the user lands on the
-  // newly-activated tab instead of staring at the page top. Internal
-  // select() uses replaceState which doesn't fire hashchange, so tab clicks
-  // never re-scroll.
+  // matches a known tab id; a real hashchange also scrolls the tabs into view.
   useEffect(() => {
     const apply = (scroll: boolean) => {
       const h = (typeof window !== "undefined" ? window.location.hash : "").replace(/^#/, "");
@@ -96,7 +83,7 @@ export function TabStrip({
               >
                 {t.label}
                 {t.count != null && t.count > 0 && (
-                  <span className="font-mono text-[10px] text-muted-foreground tabular-nums">{t.count}</span>
+                  <span className="font-mono text-[12px] text-muted-foreground tabular-nums">{t.count}</span>
                 )}
               </button>
             );

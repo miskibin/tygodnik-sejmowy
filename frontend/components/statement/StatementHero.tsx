@@ -108,21 +108,21 @@ export function StatementHero({
                 />
               )}
               {klubLabel && (
-                <span className="font-mono text-[10.5px] tracking-wide font-semibold text-foreground">
+                <span className="font-mono text-[12px] tracking-wide font-semibold text-foreground">
                   {klubLabel}
                 </span>
               )}
               {districtText && (
                 <>
                   <span className="text-border" aria-hidden>·</span>
-                  <span className="font-sans text-[11px] text-muted-foreground truncate">
+                  <span className="font-sans text-[12px] text-muted-foreground truncate">
                     {districtText}
                   </span>
                 </>
               )}
             </div>
           )}
-          <div className="font-mono text-[10.5px] tracking-wide text-muted-foreground mb-2.5">
+          <div className="font-mono text-[12px] tracking-wide text-muted-foreground mb-2.5">
             {sittingLine && <>{sittingLine} · </>}{dt}
           </div>
           <div className="flex flex-wrap items-center gap-2">

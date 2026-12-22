@@ -160,7 +160,7 @@ export function GlobalSearchDialog({
         )}
       </CommandList>
       {showAllHref && (
-        <div className="border-t border-border px-3 py-2 flex items-center justify-between text-[11px] text-muted-foreground">
+        <div className="border-t border-border px-3 py-2 flex items-center justify-between text-[12px] text-muted-foreground">
           <span>
             <kbd className="font-mono px-1 border border-border rounded">↵</kbd> aby otworzyć
             <span className="mx-1.5">·</span>

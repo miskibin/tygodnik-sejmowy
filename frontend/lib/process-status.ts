@@ -34,3 +34,22 @@ export function authorLabel(row: Pick<ProcessStatusRow, "sponsor_authority" | "t
   if (match) return `Projekt ${match[1].toLocaleLowerCase("pl")}`;
   return /^Przedstawiony przez Prezydenta/i.test(row.title) ? "Projekt prezydencki" : null;
 }
+
+const NEXT_STEP: Record<string, string> = {
+  "Wpłynęło do Sejmu": "Następny krok: marszałek kieruje projekt do pierwszego czytania.",
+  "Czeka na pierwsze czytanie": "Następny krok: pierwsze czytanie, czyli pierwsza debata nad projektem.",
+  "W komisji": "Następny krok: sprawozdanie komisji, a po nim dalsze czytania w Sejmie.",
+  "W trakcie czytań w Sejmie": "Następny krok: dokończenie czytań i głosowanie nad całością projektu.",
+  "Uchwalona przez Sejm, czeka na Senat": "Senat może przyjąć ustawę, wprowadzić poprawki albo ją odrzucić. Zwykle ma na to 30 dni.",
+  "Po stanowisku Senatu": "Jeśli Senat zgłosił poprawki albo odrzucił ustawę, głosuje nad tym jeszcze Sejm.",
+  "Po Senacie, przed decyzją prezydenta": "Następny krok: ustawa trafia do prezydenta.",
+  "Przekazana prezydentowi": "Prezydent zwykle ma 21 dni, żeby ustawę podpisać, zawetować albo skierować do Trybunału Konstytucyjnego.",
+  "Weto prezydenta": "Sejm może odrzucić weto większością trzech piątych głosów. Bez tego ustawa nie wejdzie w życie.",
+  "W Trybunale Konstytucyjnym": "O dalszych losach ustawy zdecyduje wyrok Trybunału Konstytucyjnego.",
+  "Podpisana, czeka na ogłoszenie": "Następny krok: publikacja w Dzienniku Ustaw.",
+};
+
+/** What usually happens next to a bill; not a prediction of date or outcome. */
+export function nextStep(row: Pick<ProcessStatusRow, "kind" | "status_label">): string | null {
+  return row.kind === "bill" ? NEXT_STEP[row.status_label] ?? null : null;
+}

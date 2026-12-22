@@ -35,10 +35,6 @@ const PERSONA_TO_TOPIC: Record<PersonaId, readonly TopicId[]> = {
   imigrant:       [],
 };
 
-export function personaToTopics(persona: PersonaId): readonly TopicId[] {
-  return PERSONA_TO_TOPIC[persona];
-}
-
 // Returns true if any of the print's persona_tags imply at least one of
 // the given topics. Cheap O(personas × topicsPerPersona) — no allocation
 // for the common case where personas is empty.

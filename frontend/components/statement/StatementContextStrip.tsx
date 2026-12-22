@@ -47,7 +47,7 @@ export function StatementContextStrip({ items }: { items: ContextItem[] }) {
                   : "border-l-2 border-transparent hover:bg-muted")
               }
             >
-              <div className="font-mono text-[11px] tracking-wide text-muted-foreground pt-0.5">
+              <div className="font-mono text-[12px] tracking-wide text-muted-foreground pt-0.5">
                 {time}
               </div>
               <div className="min-w-0">
@@ -61,7 +61,7 @@ export function StatementContextStrip({ items }: { items: ContextItem[] }) {
                 >
                   {speaker}
                   {isCurrent && (
-                    <span className="ml-2 text-[11px] text-muted-foreground font-medium">
+                    <span className="ml-2 text-[12px] text-muted-foreground font-medium">
                       ta wypowiedź
                     </span>
                   )}

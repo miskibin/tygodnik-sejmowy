@@ -34,11 +34,3 @@ export function formatRelativePl(iso: string | null | undefined): string | null 
   if (y === 1) return "ponad rok temu";
   return `${y} ${pluralPl(y, ["lat", "lata", "lat"])} temu`;
 }
-
-// Days between iso date and now (UTC-day math). Positive = past, negative = future, null = invalid.
-export function daysSince(iso: string | null | undefined): number | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  return Math.round((Date.now() - d.getTime()) / 86_400_000);
-}

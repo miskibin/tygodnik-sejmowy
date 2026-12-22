@@ -1,7 +1,7 @@
 import "server-only";
 
 import { supabase } from "@/lib/supabase";
-import { isSourceQuote, sourceSnippet } from "@/lib/source-quote";
+import { isSourceQuote } from "@/lib/source-quote";
 
 const DEFAULT_TERM = 10;
 
@@ -32,17 +32,6 @@ export type StatementListItem = {
   agendaTopic: string | null;
   printRefs: StatementPrintRef[];
   processTitle: string | null;
-};
-
-export type StatementFilter = {
-  mpId?: number;
-  club?: string;
-  from?: string;
-  to?: string;
-  proc?: number;
-  term?: number;
-  limit?: number;
-  offset?: number;
 };
 
 type RawStatement = {
@@ -128,117 +117,6 @@ async function resolveMpClubs(
     out.set(mpId, { clubRef: ref, clubName: ref ? clubNames.get(ref) ?? ref : null });
   }
   return out;
-}
-
-async function resolveClubMpIds(clubRef: string, term: number): Promise<number[]> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("mps")
-    .select("mp_id")
-    .eq("term", term)
-    .eq("club_ref", clubRef);
-  if (error) throw error;
-  return (data ?? []).map((r) => (r as { mp_id: number }).mp_id);
-}
-
-async function resolveProceedingDayIds(proc: number, term: number): Promise<number[]> {
-  const sb = supabase();
-  const { data: proceeding, error: pErr } = await sb
-    .from("proceedings")
-    .select("id")
-    .eq("term", term)
-    .eq("number", proc)
-    .maybeSingle();
-  if (pErr) throw pErr;
-  if (!proceeding) return [];
-  const proceedingId = (proceeding as { id: number }).id;
-  const { data: days, error: dErr } = await sb
-    .from("proceeding_days")
-    .select("id")
-    .eq("proceeding_id", proceedingId);
-  if (dErr) throw dErr;
-  return (days ?? []).map((r) => (r as { id: number }).id);
-}
-
-export async function getStatements(opts: StatementFilter): Promise<StatementListItem[]> {
-  const term = opts.term ?? DEFAULT_TERM;
-  const limit = opts.limit ?? 30;
-  const offset = opts.offset ?? 0;
-  const sb = supabase();
-
-  let mpIdsForClub: number[] | null = null;
-  if (opts.club) {
-    mpIdsForClub = await resolveClubMpIds(opts.club, term);
-    if (mpIdsForClub.length === 0) return [];
-  }
-
-  let dayIdsForProc: number[] | null = null;
-  if (opts.proc != null) {
-    dayIdsForProc = await resolveProceedingDayIds(opts.proc, term);
-    if (dayIdsForProc.length === 0) return [];
-  }
-
-  let qb = sb
-    .from("proceeding_statements")
-    .select(SELECT_COLS)
-    .eq("term", term)
-    .not("body_text", "is", null);
-
-  if (opts.mpId != null) qb = qb.eq("mp_id", opts.mpId);
-  if (mpIdsForClub) qb = qb.in("mp_id", mpIdsForClub);
-  if (dayIdsForProc) qb = qb.in("proceeding_day_id", dayIdsForProc);
-  if (opts.from) qb = qb.gte("start_datetime", `${opts.from}T00:00:00.000Z`);
-  if (opts.to) qb = qb.lte("start_datetime", `${opts.to}T23:59:59.999Z`);
-
-  const { data, error } = await qb
-    .order("start_datetime", { ascending: false, nullsFirst: false })
-    .range(offset, offset + limit - 1);
-  if (error) throw error;
-  const rows = (data as unknown as RawStatement[]) ?? [];
-
-  const mpIds = Array.from(new Set(rows.map((r) => r.mp_id).filter((x): x is number => x != null)));
-  const clubMap = await resolveMpClubs(mpIds, term);
-  const stmtIds = rows.map((r) => r.id);
-  // See note in getStatementById — degrade silently if context lookup fails.
-  let linkCtx: Map<number, StatementContext> = new Map();
-  try {
-    linkCtx = await resolveStatementContext(stmtIds, term);
-  } catch (err) {
-    console.error("[getStatements] resolveStatementContext failed", { err });
-  }
-
-  return rows.map((r): StatementListItem => {
-    const day = r.proceeding_day ?? null;
-    const proc = day?.proceeding ?? null;
-    const { url, dayIdx } = buildTranscriptUrl(r.term, proc?.number ?? null, r.num, day?.date ?? null, proc?.dates ?? null);
-    const club = r.mp_id != null ? clubMap.get(r.mp_id) ?? null : null;
-    const ctx = linkCtx.get(r.id) ?? null;
-    // Topic priority: body preamble (authoritative — reflects executed agenda
-    // order, which often differs from the originally planned agenda_items.ord)
-    // > agenda_items.title (fallback for speeches without a parseable preamble).
-    const bodyTopic = extractPreambleTopic(r.body_text ?? "");
-    return {
-      id: r.id,
-      term: r.term,
-      num: r.num,
-      mpId: r.mp_id,
-      speakerName: r.speaker_name,
-      function: r.function,
-      bodyText: r.body_text ?? "",
-      startDatetime: r.start_datetime,
-      endDatetime: r.end_datetime,
-      dayDate: day?.date ?? null,
-      proceedingNumber: proc?.number ?? null,
-      proceedingTitle: proc?.title ?? null,
-      dayIdx,
-      clubRef: club?.clubRef ?? null,
-      clubName: club?.clubName ?? null,
-      transcriptUrl: url,
-      agendaTopic: bodyTopic ?? ctx?.agendaTopic ?? null,
-      printRefs: ctx?.printRefs ?? [],
-      processTitle: ctx?.processTitle ?? null,
-    };
-  });
 }
 
 // Pull the executed-agenda topic from a transcript preamble. Sejm preambles
@@ -377,39 +255,6 @@ async function resolveStatementContext(
     });
   }
   return out;
-}
-
-export async function getStatementsCount(opts: StatementFilter): Promise<number> {
-  const term = opts.term ?? DEFAULT_TERM;
-  const sb = supabase();
-
-  let mpIdsForClub: number[] | null = null;
-  if (opts.club) {
-    mpIdsForClub = await resolveClubMpIds(opts.club, term);
-    if (mpIdsForClub.length === 0) return 0;
-  }
-
-  let dayIdsForProc: number[] | null = null;
-  if (opts.proc != null) {
-    dayIdsForProc = await resolveProceedingDayIds(opts.proc, term);
-    if (dayIdsForProc.length === 0) return 0;
-  }
-
-  let qb = sb
-    .from("proceeding_statements")
-    .select("id", { count: "exact", head: true })
-    .eq("term", term)
-    .not("body_text", "is", null);
-
-  if (opts.mpId != null) qb = qb.eq("mp_id", opts.mpId);
-  if (mpIdsForClub) qb = qb.in("mp_id", mpIdsForClub);
-  if (dayIdsForProc) qb = qb.in("proceeding_day_id", dayIdsForProc);
-  if (opts.from) qb = qb.gte("start_datetime", `${opts.from}T00:00:00.000Z`);
-  if (opts.to) qb = qb.lte("start_datetime", `${opts.to}T23:59:59.999Z`);
-
-  const { count, error } = await qb;
-  if (error) throw error;
-  return count ?? 0;
 }
 
 export async function getStatementById(id: number): Promise<StatementListItem | null> {
@@ -653,168 +498,32 @@ export async function getRelatedStatements(
   }));
 }
 
-export type StatementsOverview = {
-  totalStatements: number;
-  totalProceedings: number;
-};
-
-export async function getStatementsOverview(term = DEFAULT_TERM): Promise<StatementsOverview> {
-  const sb = supabase();
-  const [stmts, procs] = await Promise.all([
-    sb
-      .from("proceeding_statements")
-      .select("id", { count: "exact", head: true })
-      .eq("term", term)
-      .not("body_text", "is", null),
-    sb.from("proceedings").select("id", { count: "exact", head: true }).eq("term", term),
-  ]);
-  if (stmts.error) throw stmts.error;
-  if (procs.error) throw procs.error;
-  return { totalStatements: stmts.count ?? 0, totalProceedings: procs.count ?? 0 };
-}
-
 // Selected excerpts across the term, verified against each named speaker's
 // transcript passage. Club membership is current, not historical.
 export type ViralStatementCard = {
-  id: number;
-  speakerName: string | null;
-  function: string | null;
-  clubRef: string | null;
-  viralQuote: string;
-  viralReason: string | null;
-  tone: string | null;
-  topicTags: string[];
-  date: string | null;
-  proceedingNumber: number | null;
-  viralScore: number | null;
+  id: number; speakerName: string | null; function: string | null; clubRef: string | null; viralQuote: string; date: string | null;
 };
 
-export async function getTopViralStatements(
-  limit = 12,
-  term = DEFAULT_TERM,
-): Promise<ViralStatementCard[]> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("proceeding_statements")
-    .select(
-      "id, mp_id, speaker_name, function, body_text, viral_quote, viral_reason, viral_score, tone, topic_tags, start_datetime, proceeding_day:proceeding_days!inner(date, proceeding:proceedings!inner(number))",
-    )
-    .eq("term", term)
-    .not("viral_quote", "is", null)
-    .order("viral_score", { ascending: false, nullsFirst: false })
-    .limit(limit);
-  if (error) throw error;
+const NOTABLE_PAGE = 20;
+const NOTABLE_SCORE = 0.7;
 
-  // If the LLM-viral backfill hasn't run yet (prod state at the time of the
-  // landing redesign), fall back to recent body-text snippets so the
-  // typewriter has something real to show. Replaces the awkward empty state.
-  if (!data || data.length === 0) {
-    return getRecentStatementSnippets(limit, term);
-  }
-
-  type Row = {
-    id: number;
-    mp_id: number | null;
-    speaker_name: string | null;
-    function: string | null;
-    body_text: string | null;
-    viral_quote: string | null;
-    viral_reason: string | null;
-    viral_score: number | string | null;
-    tone: string | null;
-    topic_tags: string[] | null;
-    start_datetime: string | null;
-    proceeding_day: { date: string | null; proceeding: { number: number | null } | null } | null;
+/** Quotes worth reading, newest sitting first; every quote is checked against the transcript. */
+export async function getNotableStatements(page: number, term = DEFAULT_TERM): Promise<{ rows: ViralStatementCard[]; pages: number }> {
+  const { data, error, count } = await supabase().from("proceeding_statements")
+    .select("id,mp_id,speaker_name,function,body_text,viral_quote,start_datetime,proceeding_day:proceeding_days!inner(date)", { count: "exact" })
+    .eq("term", term).not("viral_quote", "is", null).gte("viral_score", NOTABLE_SCORE)
+    .order("start_datetime", { ascending: false, nullsFirst: false }).order("id")
+    .range((page - 1) * NOTABLE_PAGE, page * NOTABLE_PAGE - 1);
+  if (error && error.code !== "PGRST103") throw error;
+  type Row = { id: number; mp_id: number | null; speaker_name: string | null; function: string | null; body_text: string | null;
+    viral_quote: string; start_datetime: string | null; proceeding_day: { date: string | null } | null };
+  const rows = ((data ?? []) as unknown as Row[]).filter(r => isSourceQuote(r.body_text, r.speaker_name, r.viral_quote));
+  const clubs = await resolveMpClubs([...new Set(rows.flatMap(r => r.mp_id != null ? [r.mp_id] : []))], term);
+  return {
+    pages: Math.ceil((count ?? 0) / NOTABLE_PAGE),
+    rows: rows.map(r => ({ id: r.id, speakerName: r.speaker_name, function: r.function, viralQuote: r.viral_quote,
+      clubRef: r.mp_id != null ? clubs.get(r.mp_id)?.clubRef ?? null : null, date: r.start_datetime ?? r.proceeding_day?.date ?? null })),
   };
-  const rows = ((data ?? []) as unknown as Row[]).filter(r =>
-    isSourceQuote(r.body_text, r.speaker_name, r.viral_quote),
-  );
-  if (rows.length === 0) return getRecentStatementSnippets(limit, term);
-
-  const mpIds = Array.from(new Set(rows.map((r) => r.mp_id).filter((x): x is number => x != null)));
-  const clubMap = await resolveMpClubs(mpIds, term);
-
-  return rows
-    .filter((r) => r.viral_quote && r.viral_quote.trim().length > 0)
-    .map((r): ViralStatementCard => {
-      const club = r.mp_id != null ? clubMap.get(r.mp_id) ?? null : null;
-      const score =
-        r.viral_score == null
-          ? null
-          : typeof r.viral_score === "string"
-            ? parseFloat(r.viral_score)
-            : r.viral_score;
-      return {
-        id: r.id,
-        speakerName: r.speaker_name,
-        function: r.function,
-        clubRef: club?.clubRef ?? null,
-        viralQuote: r.viral_quote!,
-        viralReason: r.viral_reason,
-        tone: r.tone,
-        topicTags: r.topic_tags ?? [],
-        date: r.start_datetime ?? r.proceeding_day?.date ?? null,
-        proceedingNumber: r.proceeding_day?.proceeding?.number ?? null,
-        viralScore: score,
-      };
-    });
-}
-
-async function getRecentStatementSnippets(
-  limit: number,
-  term: number,
-): Promise<ViralStatementCard[]> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("proceeding_statements")
-    .select(
-      "id, mp_id, speaker_name, function, body_text, start_datetime, proceeding_day:proceeding_days!inner(date, proceeding:proceedings!inner(number))",
-    )
-    .eq("term", term)
-    .not("body_text", "is", null)
-    .order("start_datetime", { ascending: false, nullsFirst: false })
-    .limit(limit * 4);
-  if (error) throw error;
-
-  type Row = {
-    id: number;
-    mp_id: number | null;
-    speaker_name: string | null;
-    function: string | null;
-    body_text: string | null;
-    start_datetime: string | null;
-    proceeding_day: { date: string | null; proceeding: { number: number | null } | null } | null;
-  };
-  const rows = (data ?? []) as unknown as Row[];
-
-  const picked: { row: Row; snippet: string }[] = [];
-  for (const r of rows) {
-    const snip = sourceSnippet(r.body_text, r.speaker_name);
-    if (snip) picked.push({ row: r, snippet: snip });
-    if (picked.length >= limit) break;
-  }
-
-  const mpIds = Array.from(
-    new Set(picked.map((p) => p.row.mp_id).filter((x): x is number => x != null)),
-  );
-  const clubMap = await resolveMpClubs(mpIds, term);
-
-  return picked.map(({ row: r, snippet }): ViralStatementCard => {
-    const club = r.mp_id != null ? clubMap.get(r.mp_id) ?? null : null;
-    return {
-      id: r.id,
-      speakerName: r.speaker_name,
-      function: r.function,
-      clubRef: club?.clubRef ?? null,
-      viralQuote: snippet,
-      viralReason: null,
-      tone: null,
-      topicTags: [],
-      date: r.start_datetime ?? r.proceeding_day?.date ?? null,
-      proceedingNumber: r.proceeding_day?.proceeding?.number ?? null,
-      viralScore: null,
-    };
-  });
 }
 
 // ─── Process-scoped citations ────────────────────────────────────────────
@@ -822,8 +531,7 @@ async function getRecentStatementSnippets(
 // Powers the "Cytaty z sali plenarnej" section on /proces/[term]/[number].
 // Pulls top-viral statements linked (via statement_print_links) to any
 // print in the process (main + sub_prints), restricted to the most-recent
-// sitting that actually discussed it. Random sample server-side per request
-// so the cards rotate on every reload.
+// sitting that actually discussed it.
 export type ProcessCitation = {
   id: number;
   mpId: number | null;
@@ -837,20 +545,6 @@ export type ProcessCitation = {
   date: string | null;
   proceedingNumber: number | null;
 };
-
-// Unbiased Fisher-Yates shuffle. Array.prototype.sort with a random
-// comparator (`Math.random() - 0.5`) is NOT uniform — early elements are
-// over-represented because the comparator must be transitive for sort to
-// produce a uniform result, which a random one isn't. For sampleSize=4 out
-// of ~40, the bias is measurable. This is the standard textbook shuffle.
-function fisherYates<T>(arr: T[]): T[] {
-  const out = arr.slice();
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
-  }
-  return out;
-}
 
 export async function getProcessCitations(
   term: number,
@@ -950,23 +644,19 @@ export async function getProcessCitations(
     ? rows
     : rows.filter((r) => r.proceeding_day?.proceeding?.number === latestSitting);
 
-  // 5. Random sample of sampleSize from the top-viral pool. Per-request
-  //    Math.random() — each page render shows a different selection.
-  //    Uses Fisher-Yates (uniform); see helper above re: sort+random bias.
-  //    Callers MUST render dynamically — see /proces/[term]/[number]/page.tsx
-  //    which pins `export const revalidate = 0` for this reason.
-  const shuffled = fisherYates(pool).slice(0, sampleSize);
+  // 5. The strongest quotes; a page that reshuffles on reload is confusing.
+  const picked = pool.slice(0, sampleSize);
 
   // 6. Resolve speaker club + photo for the sampled rows only.
   const mpIds = Array.from(
-    new Set(shuffled.map((r) => r.mp_id).filter((x): x is number => x != null)),
+    new Set(picked.map((r) => r.mp_id).filter((x): x is number => x != null)),
   );
   const [clubMap, photoMap] = await Promise.all([
     resolveMpClubs(mpIds, term),
     resolveMpPhotos(mpIds, term),
   ]);
 
-  return shuffled.map((r): ProcessCitation => {
+  return picked.map((r): ProcessCitation => {
     const club = r.mp_id != null ? clubMap.get(r.mp_id) ?? null : null;
     return {
       id: r.id,
@@ -1001,15 +691,4 @@ async function resolveMpPhotos(
     out.set(r.mp_id, r.photo_url);
   }
   return out;
-}
-
-export async function getActiveClubs(term = DEFAULT_TERM): Promise<{ clubId: string; name: string }[]> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("clubs")
-    .select("club_id, name")
-    .eq("term", term)
-    .order("club_id", { ascending: true });
-  if (error) throw error;
-  return ((data ?? []) as { club_id: string; name: string }[]).map((r) => ({ clubId: r.club_id, name: r.name }));
 }

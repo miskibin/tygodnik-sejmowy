@@ -1,55 +1,76 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/chrome/PageHeader";
-import { getLawRoots, searchLaw } from "@/lib/db/law";
-import { validDate, validEli } from "@/lib/law-types";
+import { DirectoryPage, DirectorySearch, Pager, directoryHref, directoryStyles as styles, readPage, readText } from "@/components/directory/Directory";
+import { findActs, getLawOverview, searchLaw, type LawAct } from "@/lib/db/law";
+import { fullDatePl } from "@/lib/format/dates-pl";
+import { actName, validDate, validEli } from "@/lib/law-types";
 
-export const metadata = { title: "Prawo" };
+export const metadata: Metadata = {
+  title: "Teksty ustaw",
+  description: "Znajdź ustawę albo konkretny przepis i przeczytaj jego treść.",
+  alternates: { canonical: "/prawo" },
+};
 export const dynamic = "force-dynamic";
+
+function Act({ act }: { act: LawAct }) {
+  return <li className={styles.row}>
+    <h3><Link href={`/prawo/${act.eli_id}`}>{actName(act.title)}</Link></h3>
+    <p className={styles.rowMeta} style={{ marginTop: 6 }}>{act.date && <span>ogłoszona {fullDatePl(act.date)}</span>}{!act.in_force && <span>nie obowiązuje</span>}</p>
+  </li>;
+}
+
+const shorten = (text: string) => text.length > 420 ? `${text.slice(0, 420).replace(/\s+\S*$/, "")}…` : text;
+
+async function Results({ q, eli, article }: { q: string; eli?: string; article?: string }) {
+  const [acts, found] = await Promise.all([q ? findActs(q, 6) : [], searchLaw({ query: q || "przepis", root: eli, article, date: validDate() })]);
+  if (acts.length === 0 && found.items.length === 0) return <p className={styles.empty}>Nic nie znaleźliśmy. Baza obejmuje ustawy, bez rozporządzeń, prawa miejscowego i prawa UE. <Link href="/prawo">Zobacz spis ustaw</Link>.</p>;
+  return <>
+    {acts.length > 0 && <section className={styles.group}>
+      <header><h2>Ustawy</h2></header>
+      <ul className={styles.list}>{acts.map(act => <Act key={act.eli_id} act={act} />)}</ul>
+    </section>}
+    {found.items.length > 0 && <section className={styles.group}>
+      <header><h2>Przepisy</h2></header>
+      <ul className={styles.list}>{found.items.map(unit => <li key={unit.id} className={styles.row}>
+        <h3><Link href={unit.url.replace("https://tygodniksejmowy.pl", "")}>{unit.label}, {actName(unit.act_title)}</Link></h3>
+        <p className={styles.lead}>{shorten(unit.body)}</p>
+        {unit.document_date && <p className={styles.rowMeta} style={{ marginTop: 8 }}><span>tekst z {fullDatePl(unit.document_date)}</span></p>}
+      </li>)}</ul>
+    </section>}
+    <p className={styles.count}>Tekst może nie uwzględniać najnowszych zmian. Przed podjęciem decyzji sprawdź datę dokumentu i źródło.</p>
+  </>;
+}
+
+async function Overview({ page }: { page: number }) {
+  const { codes, recent, pages, future } = await getLawOverview(page);
+  return <>
+    {page === 1 && codes.length > 0 && <section className={styles.group}>
+      <header><h2>Kodeksy</h2></header>
+      <ul className="mt-4 grid list-none gap-x-10 gap-y-1 p-0 text-[15px] sm:grid-cols-2">{codes.map(act => <li key={act.eli_id}><Link className="inline-block py-2 underline-offset-4 hover:underline" href={`/prawo/${act.eli_id}`}>{actName(act.title)}</Link></li>)}</ul>
+    </section>}
+    {page === 1 && future.length > 0 && <section className={styles.group}>
+      <header><h2>Wkrótce wejdą w życie</h2></header>
+      <ul className={styles.list}>{future.map(act => <li key={act.eli_id} className={styles.row}>
+        <p className={styles.rowMeta}><time dateTime={act.entry_into_force}>od {fullDatePl(act.entry_into_force)}</time></p>
+        <h3><Link href={`/prawo/${act.eli_id}`}>{actName(act.title)}</Link></h3>
+      </li>)}</ul>
+      <p className={styles.count}>To daty ogólne. Pojedyncze przepisy mogą zacząć obowiązywać wcześniej albo później.</p>
+    </section>}
+    <section className={styles.group}>
+      <header><h2>Ostatnio ogłoszone</h2></header>
+      <ul className={styles.list}>{recent.map(act => <Act key={act.eli_id} act={act} />)}</ul>
+    </section>
+    <Pager page={page} pages={pages} href={n => directoryHref("/prawo", { strona: n })} />
+  </>;
+}
 
 export default async function LawPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const query = typeof params.q === "string" ? params.q.slice(0, 400) : "";
-  const root = typeof params.eli === "string" && validEli(params.eli) ? params.eli : undefined;
-  const article = typeof params.article === "string" && /^[0-9a-z¹²³⁴⁵⁶⁷⁸⁹⁰]{1,20}$/.test(params.article) ? params.article : undefined;
-  const title = typeof params.title === "string" ? params.title.slice(0, 200) : "";
-  const page = typeof params.page === "string" && /^\d{1,5}$/.test(params.page) ? Math.max(1, Number(params.page)) : 1;
-  const date = validDate();
-  const [catalog, result] = await Promise.all([getLawRoots(page, title), query.length >= 2 || (root && article) ? searchLaw({ query: query || "przepis", root, article, date }) : Promise.resolve(null)]);
-  function pageUrl(target: number) {
-    const values = new URLSearchParams({ page: String(target) });
-    if (title) values.set("title", title);
-    return `/prawo?${values}`;
-  }
-  return <main className="mx-auto w-full max-w-[1280px] px-5 md:px-8 py-8 md:py-10">
-    <PageHeader title="Prawo" />
-    <form action="/prawo" className="grid gap-3 border-b border-border pb-8 sm:grid-cols-2">
-      <label className="sm:col-span-2">Szukaj przepisu<input name="q" defaultValue={query} placeholder="np. odstąpienie od umowy" minLength={2} maxLength={400} className="mt-2 w-full rounded-md border border-input bg-background p-3" /></label>
-      <label>Identyfikator aktu ELI (opcjonalnie)<input name="eli" defaultValue={root ?? ""} placeholder="np. DU/1974/141" maxLength={24} className="mt-2 w-full rounded-md border border-input bg-background p-3" /></label>
-      <label>Artykuł<input name="article" defaultValue={article} placeholder="np. 27" maxLength={20} className="mt-2 w-full rounded-md border border-input bg-background p-3" /></label>
-      <button className="w-fit rounded-md bg-foreground px-5 py-3 text-background">Szukaj</button>
-    </form>
-    {result && <section className="my-8" aria-label="Wyniki wyszukiwania">
-      <p className="mb-5 text-sm text-muted-foreground">{result.retrieval === "lexical" ? "Wyszukiwanie tekstowe" : "Wyszukiwanie tekstowe i semantyczne"} · stan sprawdzenia: {date}</p>
-      {result.items.length === 0 ? <p>Brak wyników w obecnym zakresie bazy. Nie potwierdza to braku regulacji.</p> : result.items.map(unit => <article key={unit.id} className="border-b border-border py-6">
-        <h2 className="text-xl font-medium"><Link href={unit.url.replace("https://tygodniksejmowy.pl", "")}>{unit.label} · {unit.act_title}</Link></h2>
-        <p className="mt-2 text-sm text-muted-foreground">Dokument opublikowany: {unit.document_date ?? "brak daty"} · {unit.verified_for_date ? "wersja potwierdzona dla daty" : "aktualność niepotwierdzona"}</p>
-        <p className="mt-4 whitespace-pre-wrap text-sm leading-7">{unit.body.length <= 900 ? unit.body : "Pełny artykuł jest dostępny pod powyższym odnośnikiem."}</p>
-        <a className="mt-3 inline-block text-sm underline" href={unit.source_url}>Dokument źródłowy ELI</a>
-      </article>)}
-    </section>}
-    <section className="my-8"><h2 className="text-2xl font-medium">Akty w bazie</h2>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">Udostępniamy dokumenty źródłowe i ich wersje. Pokrycie nowelizacji, aktów wykonawczych i brzmienia na wybraną datę wymaga odrębnego potwierdzenia. Prawo UE, prawo miejscowe i orzecznictwo pozostają poza tym zbiorem.</p>
-      <form action="/prawo" className="mt-5 flex gap-3"><label className="flex-1">Nazwa ustawy<input name="title" defaultValue={title} placeholder="np. ochrona danych osobowych" maxLength={200} className="mt-2 w-full rounded-md border border-input bg-background p-3" /></label><button className="self-end rounded-md bg-foreground px-4 py-3 text-background">Szukaj</button></form>
-      <p className="mt-4 text-sm text-muted-foreground">{catalog.total} aktów{title ? " pasujących do nazwy" : " w katalogu"}</p>
-      <ul className="mt-5 divide-y divide-border">{catalog.roots.map(root => <li key={root.eli_id} className="py-5">
-        <Link className="text-lg underline underline-offset-4" href={`/prawo/${root.eli_id}`}>{root.acts?.title ?? root.family}</Link>
-        <p className="mt-2 text-sm text-muted-foreground">{root.eli_id} · ostatnie pobranie: {root.checked_at.slice(0, 10)} · {root.last_error ? "część dokumentów wymaga ponownego pobrania" : "aktualność niepotwierdzona"}</p>
-      </li>)}</ul>
-      {catalog.total > 20 && <nav aria-label="Strony katalogu ustaw" className="mt-6 flex items-center gap-5">{page > 1 && <Link className="underline" href={pageUrl(page - 1)}>Poprzednia</Link>}<span className="text-sm text-muted-foreground">Strona {page} z {Math.ceil(catalog.total / 20)}</span>{page * 20 < catalog.total && <Link className="underline" href={pageUrl(page + 1)}>Następna</Link>}</nav>}
-    </section>
-    <section className="border-t border-border py-8"><h2 className="text-2xl font-medium">Opublikowane — przyszły termin wejścia w życie</h2>
-      <p className="mt-3 text-sm text-muted-foreground">Daty ogólne z metadanych ELI; wyjątki dla poszczególnych przepisów wymagają sprawdzenia treści aktu.</p>
-      <ul className="mt-5 divide-y divide-border">{catalog.future.map(act => <li key={act.eli_id} className="py-4"><time className="block text-sm text-muted-foreground">{act.entry_into_force}</time><a className="mt-1 inline-block underline" href={`https://api.sejm.gov.pl/eli/acts/${act.eli_id}`}>{act.title}</a></li>)}</ul>
-    </section>
-  </main>;
+  const q = readText(params.q, 400) || readText(params.title);
+  const eli = validEli(readText(params.eli)) ? readText(params.eli) : undefined;
+  const article = /^[0-9a-z¹²³⁴⁵⁶⁷⁸⁹⁰]{1,20}$/.test(readText(params.article)) ? readText(params.article) : undefined;
+  return <DirectoryPage title="Teksty ustaw">
+    <DirectorySearch path="/prawo" query={q} label="Szukaj ustawy lub przepisu" placeholder="Np. kodeks pracy, odstąpienie od umowy" />
+    {q.length >= 2 || (eli && article) ? <Results q={q} eli={eli} article={article} /> : <Overview page={readPage(params.strona)} />}
+  </DirectoryPage>;
 }

@@ -149,7 +149,7 @@ export default async function StatementPage({
                 className="my-12 px-5 py-6 border-l-2 border-destructive"
                 style={{ background: "var(--muted)" }}
               >
-                <div className="text-[11px] text-muted-foreground mb-2 font-medium">
+                <div className="text-[12px] text-muted-foreground mb-2 font-medium">
                   Treść niedostępna
                 </div>
                 <p
@@ -234,7 +234,7 @@ export default async function StatementPage({
         <div className="max-w-[820px] mx-auto">
           <RelatedSpeeches items={related} />
 
-          <footer className="pt-6 mt-12 border-t border-border font-mono text-[10px] tracking-wide text-muted-foreground leading-relaxed">
+          <footer className="pt-6 mt-12 border-t border-border font-mono text-[12px] tracking-wide text-muted-foreground leading-relaxed">
             Źródło: stenogram posiedzenia Sejmu RP X kadencji.{" "}
             {s.transcriptUrl && (
               <a href={s.transcriptUrl} target="_blank" rel="noopener noreferrer" className="text-foreground underline decoration-dotted">

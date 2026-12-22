@@ -217,7 +217,7 @@ export function SankeyKluby({ data }: { data: SankeyData }) {
         className="hidden md:block border border-border px-3 py-5 sm:px-7 sm:py-8 relative min-w-0 overflow-x-auto"
         style={{ background: "var(--muted)" }}
       >
-        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between text-[11px] text-muted-foreground mb-3 sm:mb-4 font-medium">
+        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between text-[12px] text-muted-foreground mb-3 sm:mb-4 font-medium">
           <span>Stan początkowy {quarterLabel}</span>
           <span>Stan końcowy {quarterLabel}</span>
         </div>
@@ -421,7 +421,7 @@ export function SankeyKluby({ data }: { data: SankeyData }) {
         </div>
       )}
 
-      <p className="mt-4 font-mono text-[10px] tracking-wider text-muted-foreground leading-relaxed">
+      <p className="mt-4 font-mono text-[12px] tracking-wider text-muted-foreground leading-relaxed">
         Dane: klub_flow_quarter (mig 0058). „Stan początkowy” rekonstruowany z&nbsp;current_size + outflows − inflows. Słupki pokazują liczebność klubu; jaśniejsza dolna część to&nbsp;posłowie, którzy zostali. Wstęgi rysowane tylko dla&nbsp;realnych przejść.
       </p>
     </section>

@@ -89,8 +89,8 @@ export default async function KomisjaIndexPage() {
 
       <div className="max-w-[1280px] mx-auto px-5 md:px-8 pt-2 md:pt-4 space-y-12">
         {/* Legend bar */}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-sans text-muted-foreground border-b border-border pb-3">
-          <span className="font-sans text-[11px] font-medium">Aktywność:</span>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] font-sans text-muted-foreground border-b border-border pb-3">
+          <span className="font-sans text-[12px] font-medium">Aktywność:</span>
           <span className="flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-destructive border border-destructive" />
             3+ posiedzeń / 30 dni
@@ -147,7 +147,7 @@ export default async function KomisjaIndexPage() {
               </ul>
               {quiet.length > 0 && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer font-sans text-[11px] text-muted-foreground hover:text-foreground py-2 font-medium">
+                  <summary className="cursor-pointer font-sans text-[12px] text-muted-foreground hover:text-foreground py-2 font-medium">
                     Uśpione w ostatnich 3 miesiącach · {quiet.length}
                   </summary>
                   <ul className="grid gap-2 mt-2">

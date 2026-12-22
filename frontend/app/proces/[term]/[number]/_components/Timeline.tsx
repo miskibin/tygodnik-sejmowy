@@ -13,7 +13,8 @@ export function Timeline({ stages, votings, projectFutureLawPath }: {
   const today = warsawDay();
   const recorded = recordedStages(stages, today);
   const last = recorded.at(-1);
-  const top = [...stages].filter(s => s.depth === 0).sort((a, b) => a.ord - b.ord);
+  // "Zakończono" without a date only repeats the current status.
+  const top = [...stages].filter(s => s.depth === 0 && !(s.stageType === "End" && !s.stageDate)).sort((a, b) => a.ord - b.ord);
   return <section className={styles.timeline} aria-labelledby="process-history-heading">
     <div className={styles.sectionHead}>
       <h2 id="process-history-heading">Przebieg sprawy</h2>
@@ -28,14 +29,14 @@ export function Timeline({ stages, votings, projectFutureLawPath }: {
           topic: vote.topic ?? null, description: vote.description ?? null, short_title: null, date: vote.date,
           yes: vote.yes, no: vote.no, abstain: vote.abstain, majority_votes: vote.majorityVotes, motion_polarity: vote.motionPolarity, kind: vote.kind }) : null;
         return <li key={stage.ord} data-latest={stage === last || undefined}>
-          <div className={styles.stageDate}>{stage.stageDate ? <time dateTime={stage.stageDate}>{new Date(stage.stageDate).toLocaleDateString("pl-PL", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Warsaw" })}</time> : "Brak daty"}</div>
+          <div className={styles.stageDate}>{stage.stageDate ? <time dateTime={stage.stageDate}>{new Date(stage.stageDate).toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Warsaw" })}</time> : "Brak daty"}</div>
           <div>
             <h3>{label}</h3>
             {scheduled && <p className={styles.stageNote}>Zaplanowano — etap jeszcze nie nastąpił.</p>}
             {!scheduled && stage === last && <p className={styles.stageNote}>Ostatni odnotowany etap</p>}
             {stage.decision && <p className={styles.stageDecision}>{stage.decision}</p>}
             {stage.stageName && stage.stageName !== label && <p className={styles.stageDecision}>{stage.stageName}</p>}
-            {vote && meaning && <Link className={styles.stageVote} href={`/glosowanie/${vote.votingId}`}>Głosowanie {vote.sitting}/{vote.votingNumber}: {meaning.label}</Link>}
+            {vote && meaning && <Link className={styles.stageVote} href={`/glosowanie/${vote.votingId}`}>{meaning.label}: {vote.yes} za, {vote.no} przeciw</Link>}
           </div>
         </li>;
       })}

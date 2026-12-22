@@ -47,7 +47,7 @@ export async function SiteFooter() {
             </span>
           </Link>
           {lastUpdate && (
-            <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground font-medium">
+            <div className="mt-4 flex items-center gap-2 text-[12px] text-muted-foreground font-medium">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-destructive/70" aria-hidden />
               <span>Aktualizacja danych</span>
               <span className="text-secondary-foreground" title={PL_DATE.format(lastUpdate)}>
@@ -59,7 +59,7 @@ export async function SiteFooter() {
 
         {/* Sitemap */}
         <nav aria-label="Stopka" className="font-sans text-[13px]">
-          <div className="text-[11px] text-muted-foreground mb-3 font-medium">
+          <div className="text-[12px] text-muted-foreground mb-3 font-medium">
             Działy
           </div>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 m-0 p-0 list-none">

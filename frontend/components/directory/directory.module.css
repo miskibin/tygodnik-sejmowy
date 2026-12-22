@@ -54,4 +54,6 @@
 .group > header h2 { font-family:var(--font-source-serif),Georgia,serif; font-size:24px; font-weight:400; letter-spacing:-.02em; }
 .group > header a { text-decoration:underline; text-underline-offset:4px; white-space:nowrap; }
 .group .list { margin-top:0; }
-.group .row h3, .group .row h2 { font-size:18px; }
+.group .row h3, .group .row h2 { margin-top:6px; font-size:18px; font-weight:550; line-height:1.4; overflow-wrap:anywhere; }
+.group .rowMeta + h3 { margin-top:6px; }
+.group .row h3 a:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }

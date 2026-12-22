@@ -56,7 +56,7 @@ function HitVariant(props: Extract<PrintCardProps, { variant: "hit" }>) {
       href={`/proces/${props.term}/${props.number}`}
       className="block py-5 px-1 border-b border-border hover:bg-muted"
     >
-      <div className="flex items-baseline justify-between gap-4 mb-2 font-sans text-[11px] font-medium">
+      <div className="flex items-baseline justify-between gap-4 mb-2 font-sans text-[12px] font-medium">
         <span className="text-destructive">
           Druk · {props.term}/{props.number}
         </span>
@@ -82,7 +82,7 @@ function RowVariant(props: Extract<PrintCardProps, { variant: "row" }>) {
     <li className="py-2.5 border-b border-dotted border-border flex items-baseline gap-3 flex-wrap">
       {props.opinionSource && props.opinionSourceShort && (
         <span
-          className="font-mono text-[10px] tracking-wide px-1.5 py-0.5 border"
+          className="font-mono text-[12px] tracking-wide px-1.5 py-0.5 border"
           style={{
             borderColor: "var(--rule)",
             background: "var(--muted)",
@@ -99,7 +99,7 @@ function RowVariant(props: Extract<PrintCardProps, { variant: "row" }>) {
       >
         {headline}
       </a>
-      <span className="font-mono text-[11px] text-muted-foreground">
+      <span className="font-mono text-[12px] text-muted-foreground">
         {props.number}
       </span>
     </li>

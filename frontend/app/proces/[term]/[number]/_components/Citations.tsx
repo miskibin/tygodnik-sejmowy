@@ -12,7 +12,7 @@ function SectionHead({ title, subtitle }: { title: string; subtitle?: string | n
         {title}
       </h2>
       {subtitle && (
-        <span className="font-sans text-[11.5px] text-muted-foreground ml-auto">
+        <span className="font-sans text-[12px] text-muted-foreground ml-auto">
           {subtitle}
         </span>
       )}
@@ -51,7 +51,7 @@ export function Citations({ items }: { items: ProcessCitation[] }) {
           ))}
         </div>
 
-        <div className="mt-5 font-sans text-[11px] text-muted-foreground italic">
+        <div className="mt-5 font-sans text-[12px] text-muted-foreground italic">
           Wybrane fragmenty wypowiedzi, nie pełny zapis debaty.
         </div>
       </div>
