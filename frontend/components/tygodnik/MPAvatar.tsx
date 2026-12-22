@@ -35,24 +35,24 @@ export function MPAvatarPhoto({
         border: "1px solid var(--border)",
       }}
     >
-      {photoUrl ? (
+      {/* Initials stay underneath, so a photo that fails to load leaves them visible. */}
+      <span
+        className="font-semibold text-secondary-foreground"
+        style={{ fontSize: Math.round(size * 0.32) }}
+        aria-hidden
+      >
+        {initials(name)}
+      </span>
+      {photoUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- Sejm photo CDN, no Next loader configured for it
         <img
           src={photoUrl}
-          alt={name ?? "Poseł"}
+          alt=""
           width={size}
           height={size}
           loading="lazy"
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
+          className="absolute inset-0 h-full w-full object-cover object-top"
         />
-      ) : (
-        <span
-          className="font-mono font-semibold text-secondary-foreground"
-          style={{ fontSize: Math.round(size * 0.32) }}
-          aria-hidden
-        >
-          {initials(name)}
-        </span>
       )}
     </span>
   );

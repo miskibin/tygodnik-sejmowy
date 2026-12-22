@@ -6,12 +6,13 @@
 .category { display:flex; flex-wrap:wrap; gap:12px; font-size:13px; color:var(--muted-foreground); margin-bottom:10px; }
 .category > span:first-child { color:var(--destructive); font-weight:500; }
 .heroRow { display:flex; align-items:center; justify-content:space-between; gap:36px; }
-.hero h1 { font-family:var(--font-source-serif),Georgia,serif; font-size:clamp(32px,4vw,48px); font-weight:400; line-height:1.15; letter-spacing:-.04em; text-wrap:pretty; overflow-wrap:anywhere; }
-.external { display:inline-flex; align-items:center; gap:18px; flex-shrink:0; border:1px solid var(--border); border-radius:4px; padding:12px 16px; font-size:13px; min-height:44px; }
-.external:hover { background:var(--muted); }
+.hero h1 { font-family:var(--font-source-serif),Georgia,serif; font-size:clamp(34px,5vw,60px); font-weight:400; line-height:1.06; letter-spacing:-.04em; text-wrap:pretty; overflow-wrap:anywhere; }
+.external { display:inline-flex; align-items:center; gap:18px; flex-shrink:0; border-radius:10px; background:var(--surface); padding:12px 16px; font-size:13px; min-height:44px; }
+.external:hover { background:var(--border); }
 .gist { margin-top:16px; max-width:760px; font-size:19px; line-height:1.55; color:var(--secondary-foreground); text-wrap:pretty; }
-.state { margin-top:20px; padding-left:16px; border-left:3px solid var(--foreground); font-size:15px; line-height:1.6; color:var(--secondary-foreground); }
-.state p:first-child { display:flex; flex-wrap:wrap; gap:4px 16px; }
+.state { margin-top:28px; padding:22px 24px; border-radius:14px; background:var(--surface); font-size:15px; line-height:1.6; color:var(--secondary-foreground); }
+.state ol { margin-bottom:18px; }
+.stateLine { display:flex; flex-wrap:wrap; gap:4px 16px; }
 .officialTitle { font-size:14px; line-height:1.6; color:var(--muted-foreground); margin-top:22px; max-width:1050px; text-wrap:pretty; }
 .meta { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; font-size:13px; color:var(--muted-foreground); margin-top:20px; }
 .status { padding:5px 9px; border-radius:3px; background:var(--muted); color:var(--secondary-foreground); }

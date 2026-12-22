@@ -501,7 +501,7 @@ export async function getRelatedStatements(
 // Selected excerpts across the term, verified against each named speaker's
 // transcript passage. Club membership is current, not historical.
 export type ViralStatementCard = {
-  id: number; speakerName: string | null; function: string | null; clubRef: string | null; viralQuote: string; date: string | null;
+  id: number; speakerName: string | null; function: string | null; clubRef: string | null; photoUrl: string | null; viralQuote: string; date: string | null;
 };
 
 const NOTABLE_PAGE = 20;
@@ -518,10 +518,15 @@ export async function getNotableStatements(page: number, term = DEFAULT_TERM): P
   type Row = { id: number; mp_id: number | null; speaker_name: string | null; function: string | null; body_text: string | null;
     viral_quote: string; start_datetime: string | null; proceeding_day: { date: string | null } | null };
   const rows = ((data ?? []) as unknown as Row[]).filter(r => isSourceQuote(r.body_text, r.speaker_name, r.viral_quote));
-  const clubs = await resolveMpClubs([...new Set(rows.flatMap(r => r.mp_id != null ? [r.mp_id] : []))], term);
+  const mpIds = [...new Set(rows.flatMap(r => r.mp_id != null ? [r.mp_id] : []))];
+  const [clubs, photos] = await Promise.all([resolveMpClubs(mpIds, term),
+    supabase().from("mps").select("mp_id,photo_url").eq("term", term).in("mp_id", mpIds)]);
+  // A missing portrait falls back to initials; the quotes still show.
+  const photoOf = new Map((photos.data ?? []).map(m => [m.mp_id as number, m.photo_url as string | null]));
   return {
     pages: Math.ceil((count ?? 0) / NOTABLE_PAGE),
     rows: rows.map(r => ({ id: r.id, speakerName: r.speaker_name, function: r.function, viralQuote: r.viral_quote,
+      photoUrl: r.mp_id != null ? photoOf.get(r.mp_id) ?? null : null,
       clubRef: r.mp_id != null ? clubs.get(r.mp_id)?.clubRef ?? null : null, date: r.start_datetime ?? r.proceeding_day?.date ?? null })),
   };
 }

@@ -4,6 +4,7 @@ import {
   DirectoryPage, DirectorySearch, DirectoryTabs, Pager, StatusText,
   directoryHref, directoryStyles as styles, readPage, readText,
 } from "@/components/directory/Directory";
+import { PhaseSteps } from "@/components/editorial/PhaseSteps";
 import { UrlSelect } from "@/components/directory/UrlSelect";
 import { getProcessDirectory, PROCESS_PAGE_SIZE, type ProcessKind, type ProcessPhase } from "@/lib/db/process-directory";
 import { fullDatePl } from "@/lib/format/dates-pl";
@@ -74,7 +75,8 @@ export default async function ProcesIndexPage({ searchParams }: { searchParams: 
       {rows.map(row => {
         const idle = idleText(row);
         const author = authorLabel(row);
-        return <li key={row.id} className={styles.row}>
+        return <li key={row.id} className={`${styles.row} ${styles.split}`}>
+          <div>
           <p className={styles.rowMeta}>
             <StatusText tone={phaseTone(row.phase)}>{row.status_label}</StatusText>
             {row.last_date && <time dateTime={row.last_date}>{fullDatePl(row.last_date)}</time>}
@@ -85,6 +87,8 @@ export default async function ProcesIndexPage({ searchParams }: { searchParams: 
           <p className={styles.rowMeta} style={{ marginTop: 9 }}>
             {author && <span>{author}</span>}<span>Druk {row.number}</span>
           </p>
+          </div>
+          <PhaseSteps phase={row.phase} compact />
         </li>;
       })}
     </ul>}

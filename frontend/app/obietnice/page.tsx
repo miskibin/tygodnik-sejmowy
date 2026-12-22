@@ -50,9 +50,10 @@ export default async function PromisesPage({ searchParams }: { searchParams: Pro
   return <DirectoryPage title="Obietnice wyborcze" intro="Obietnice z kampanii 2023 i projekty, które się z nimi wiążą. Powiązania ustala AI na podstawie treści dokumentów. Uchwalony projekt nie zawsze oznacza, że cała obietnica została spełniona.">
     <DirectorySearch path="/obietnice" query={q} label="Szukaj obietnicy" placeholder="Np. mieszkania, składka zdrowotna, szkoła" keep={{ partia: party, stan: state }} />
     <div className={styles.filters}>
+      {matching.length > 0 && <div className={styles.share} aria-hidden>{STATES.map(([id]) => <i key={id} data-state={id} style={{ flexGrow: matching.filter(p => p.state === id).length }} />)}</div>}
       <DirectoryTabs label="Co się dzieje w Sejmie" tabs={[
         { label: "Wszystkie", count: matching.length, active: !state, href: href({ stan: null }) },
-        ...STATES.map(([id, label]) => ({ label, count: matching.filter(p => p.state === id).length, active: state === id, href: href({ stan: id }) })),
+        ...STATES.map(([id, label]) => ({ label, count: matching.filter(p => p.state === id).length, active: state === id, mark: id, href: href({ stan: id }) })),
       ]} />
       <div className={styles.selects}><UrlSelect label="Partia" value={href({})} options={[{ href: href({ partia: "" }), label: "Wszystkie partie" },
         ...parties.map(code => ({ href: href({ partia: code }), label: partyLabel(code) }))]} /></div>

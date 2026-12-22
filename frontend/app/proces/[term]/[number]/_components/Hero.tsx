@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { fullDatePl as formatDate } from "@/lib/format/dates-pl";
 import { StatusText } from "@/components/directory/Directory";
+import { PhaseSteps } from "@/components/editorial/PhaseSteps";
 import type { ProcessStatusRow } from "@/lib/db/process-directory";
 import { idleText, nextStep, phaseTone } from "@/lib/process-status";
 import { processStatus } from "@/lib/process-evidence";
@@ -34,7 +35,8 @@ export function Hero({ print, process, outcome, mainVoting, stages }: {
     {print.impactPunch?.trim() && <p className={styles.gist}>{print.impactPunch}</p>}
     {print.title?.trim() && print.title.trim() !== headline && <p className={styles.officialTitle}>{print.title}</p>}
     {process && <div className={styles.state}>
-      <p><StatusText tone={phaseTone(process.phase)}>{process.status_label}</StatusText>
+      <PhaseSteps phase={process.phase} />
+      <p className={styles.stateLine}><StatusText tone={phaseTone(process.phase)}>{process.status_label}</StatusText>
         {process.last_date && <time dateTime={process.last_date}>{formatDate(process.last_date)}</time>}{idle && <span>{idle}</span>}</p>
       {next && <p>{next}</p>}
       {process.phase === "done" && process.display_address && <p>{process.display_address}</p>}

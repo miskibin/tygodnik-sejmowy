@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DirectoryPage, DirectorySearch, StatusText, directoryHref, directoryStyles as styles, readText } from "@/components/directory/Directory";
+import { VoteBar } from "@/components/editorial/VoteArc";
 import { UrlSelect } from "@/components/directory/UrlSelect";
 import { getLatestSittingWithEvents, getSittingsIndex } from "@/lib/db/events";
 import { getSittingVotingCases, searchVotingCases, type VotingCase } from "@/lib/db/voting-directory";
@@ -18,17 +19,15 @@ function CaseRow({ item }: { item: VotingCase }) {
   const { outcome, votes } = item;
   const main = outcome.vote;
   const rest = votes.filter(v => v.id !== main?.id);
-  return <li className={styles.row}>
+  return <li className={`${styles.row} ${styles.split}`}>
+    <div>
     <p className={styles.rowMeta}>
       <StatusText tone={outcome.tone}>{outcome.label}</StatusText>
       <time dateTime={item.date}>{voteDatePl(item.date)}</time>
     </p>
     <h2><Link href={main ? `/glosowanie/${main.id}` : item.printNumber ? `/proces/10/${item.printNumber}` : `/glosowanie/${votes[0].id}`}>{item.title}</Link></h2>
     {outcome.detail && <p className={styles.lead}>{outcome.detail}</p>}
-    {main && main.kind !== "ON_LIST" && main.yes + main.no + main.abstain > 0 && <p className={styles.tally}>
-      <span><strong>{main.yes}</strong> za</span><span><strong>{main.no}</strong> przeciw</span><span><strong>{main.abstain}</strong> wstrzymało się</span>
-      {main.motion_polarity === "reject" && <span>(głosowano nad odrzuceniem projektu)</span>}
-    </p>}
+    {main?.motion_polarity === "reject" && <p className={styles.lead}>Głosowano nad odrzuceniem projektu.</p>}
     {rest.length > 0 && <details className={styles.more}>
       <summary>{main ? "Pozostałe głosowania w tej sprawie" : "Głosowania nad poprawkami"} ({rest.length})</summary>
       <ul>{rest.map(vote => {
@@ -39,6 +38,8 @@ function CaseRow({ item }: { item: VotingCase }) {
         </Link></li>;
       })}</ul>
     </details>}
+    </div>
+    {main && main.kind !== "ON_LIST" && <VoteBar vote={main} />}
   </li>;
 }
 

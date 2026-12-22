@@ -24,9 +24,9 @@ type DotProps = {
 };
 
 function colorForVote(vote: Seat["vote"]) {
-  if (vote === "YES") return { fill: "var(--success)", stroke: "none", strokeWidth: 0, opacity: 1 };
-  if (vote === "NO") return { fill: "var(--destructive)", stroke: "none", strokeWidth: 0, opacity: 1 };
-  if (vote === "ABSTAIN") return { fill: "var(--warning)", stroke: "none", strokeWidth: 0, opacity: 1 };
+  if (vote === "YES") return { fill: "var(--vote-yes)", stroke: "none", strokeWidth: 0, opacity: 1 };
+  if (vote === "NO") return { fill: "var(--vote-no)", stroke: "none", strokeWidth: 0, opacity: 1 };
+  if (vote === "ABSTAIN") return { fill: "var(--vote-abstain)", stroke: "none", strokeWidth: 0, opacity: 1 };
   return { fill: "var(--border)", stroke: "var(--muted-foreground)", strokeWidth: 1, opacity: 0.55 };
 }
 

@@ -15,11 +15,11 @@ export const metadata: Metadata = {
 };
 
 function Row({ sitting, planned }: { sitting: SittingInfo; planned: boolean }) {
-  const topics = sitting.topTopics.slice(0, 4).map(id => TOPICS[id].label);
-  return <li className={styles.row}>
-    <h2 style={{ marginTop: 0 }}><Link href={planned ? `/posiedzenie/${sitting.sittingNum}` : `/tygodnik/p/${sitting.sittingNum}`}>{dateRangePl(sitting.firstDate, sitting.lastDate)}</Link></h2>
-    <p className={styles.rowMeta} style={{ marginTop: 6 }}><span>{sitting.sittingNum}. posiedzenie</span>{topics.length > 0 && <span>{topics.join(", ")}</span>}</p>
-  </li>;
+  const topics = sitting.topTopics.slice(0, 3).map(id => TOPICS[id].label);
+  return <li className={styles.tile}><Link href={planned ? `/posiedzenie/${sitting.sittingNum}` : `/tygodnik/p/${sitting.sittingNum}`}>
+    <h3>{dateRangePl(sitting.firstDate, sitting.lastDate)}</h3>
+    <p>{sitting.sittingNum}. posiedzenie</p>{topics.length > 0 && <p>{topics.join(", ")}</p>}
+  </Link></li>;
 }
 
 export default async function SittingsPage() {
@@ -30,9 +30,9 @@ export default async function SittingsPage() {
   const years = [...new Set(held.map(s => s.firstDate.slice(0, 4)))];
   return <DirectoryPage title="Posiedzenia Sejmu">
     {planned.length > 0 && <section className={styles.group}><header><h2>Zaplanowane</h2></header>
-      <ul className={styles.list}>{planned.map(s => <Row key={s.sittingNum} sitting={s} planned />)}</ul></section>}
+      <ul className={styles.years}>{planned.map(s => <Row key={s.sittingNum} sitting={s} planned />)}</ul></section>}
     {years.map(year => <section key={year} className={styles.group}><header><h2>{year}</h2></header>
-      <ul className={styles.list}>{held.filter(s => s.firstDate.startsWith(year)).map(s => <Row key={s.sittingNum} sitting={s} planned={false} />)}</ul>
+      <ul className={styles.years}>{held.filter(s => s.firstDate.startsWith(year)).map(s => <Row key={s.sittingNum} sitting={s} planned={false} />)}</ul>
     </section>)}
   </DirectoryPage>;
 }

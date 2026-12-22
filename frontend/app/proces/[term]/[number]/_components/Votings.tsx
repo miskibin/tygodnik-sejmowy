@@ -23,7 +23,7 @@ function VoteRow({ vote, clubs }: { vote: LinkedVoting; clubs: ClubTally[] }) {
     {clubs.length > 0 && <div className={styles.clubs}>{clubs.filter(club => !isUnaffiliated(club.clubShort)).map(club => <div key={club.clubShort}>
       <ClubBadge klub={club.clubShort} tooltip={club.clubName} size="sm" withLabel />
       <span className={styles.clubBar} aria-hidden>
-        {[[club.yes, "var(--success)"], [club.no, "var(--destructive)"], [club.abstain, "var(--warning)"]].map(([count, color]) =>
+        {[[club.yes, "var(--vote-yes)"], [club.no, "var(--vote-no)"], [club.abstain, "var(--vote-abstain)"]].map(([count, color]) =>
           Number(count) > 0 && <i key={color} style={{ width: `${Number(count) / (club.total || 1) * 100}%`, background: String(color) }} />)}
       </span>
       <span>{club.yes} za, {club.no} przeciw</span>

@@ -9,9 +9,9 @@
 .counts dd { margin:0; font-size:34px; font-weight:600; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 .counts dt { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:14px; color:var(--secondary-foreground); }
 .counts i, .votes i { width:9px; height:9px; border-radius:50%; flex-shrink:0; background:var(--border); }
-.counts i[data-vote=YES], .votes i[data-vote=YES], .clubs i[data-vote=YES] { background:var(--success); }
-.counts i[data-vote=NO], .votes i[data-vote=NO], .clubs i[data-vote=NO] { background:var(--destructive); }
-.counts i[data-vote=ABSTAIN], .votes i[data-vote=ABSTAIN], .clubs i[data-vote=ABSTAIN] { background:var(--warning); }
+.counts i[data-vote=YES], .votes i[data-vote=YES], .clubs i[data-vote=YES] { background:var(--vote-yes); }
+.counts i[data-vote=NO], .votes i[data-vote=NO], .clubs i[data-vote=NO] { background:var(--vote-no); }
+.counts i[data-vote=ABSTAIN], .votes i[data-vote=ABSTAIN], .clubs i[data-vote=ABSTAIN] { background:var(--vote-abstain); }
 .threshold { margin-top:20px; font-size:14px; line-height:1.6; color:var(--secondary-foreground); }
 .options { list-style:none; margin:26px 0 0; padding:0; max-width:640px; }
 .options li { display:flex; justify-content:space-between; gap:20px; padding:13px 0; border-bottom:1px solid var(--border); font-size:16px; }

@@ -60,13 +60,25 @@ async function loadWeeklyEdition(term: number, sitting: number): Promise<WeeklyE
       .select("print_id,image").eq("status", "matched").in("print_id", prints.map(p => p.id));
     if (imageError) console.warn("Weekly images unavailable:", imageError.code);
     else {
-      const byId = new Map((images ?? []).map(row => [row.print_id, row.image as StoryImage]));
+      const byId = new Map((images ?? []).map(row => [row.print_id, storyImage(row.image)]));
       for (const print of prints) print.image = byId.get(print.id) ?? null;
     }
   }
   return { stories: buildWeeklyStories(term, speeches, votes, prints), voteCount: votes.length, speechCount: speeches.length, planned: speeches.length === 0 && votes.length === 0 };
 }
 
+// Earlier plans fell back to office still lifes, which fit every bill and
+// illustrate none. The vote chart takes their place.
+const FILLER = /\b(paper|envelope|folder|document|notebook|pen|gavel|dongle|advertising panel|notice panel|planner|answer sheet|kopert\w*|teczk\w*|dokument\w*)\b/i;
+
+type StoredImage = StoryImage & { metadata?: { plan?: { subject?: string; prompt?: string } } };
+function storyImage(stored: StoredImage): StoryImage | null {
+  const { metadata, url, source_url, author, license, license_url, caption, alt, provider, width, height, date } = stored;
+  const plan = metadata?.plan;
+  if (provider === "generated" && FILLER.test(plan?.subject || plan?.prompt || "")) return null;
+  return { url, source_url, author, license, license_url, caption, alt, provider, width, height, date };
+}
+
 export function getWeeklyEdition(term: number, sitting: number): Promise<WeeklyEdition> {
-  return unstable_cache(() => loadWeeklyEdition(term, sitting), ["weekly-editorial-edition", "v12", String(term), String(sitting)], { revalidate: 300 })();
+  return unstable_cache(() => loadWeeklyEdition(term, sitting), ["weekly-editorial-edition", "v13", String(term), String(sitting)], { revalidate: 300 })();
 }

@@ -46,11 +46,11 @@ export function DirectorySearch({ path, query, label, placeholder, keep = {} }: 
 }
 
 export function DirectoryTabs({ label, tabs }: {
-  label: string; tabs: { label: string; href: string; active: boolean; count?: number }[];
+  label: string; tabs: { label: string; href: string; active: boolean; count?: number; mark?: string }[];
 }) {
   return <nav aria-label={label} className={styles.tabs}>
     {tabs.map(tab => <Link key={tab.href} href={tab.href} scroll={false} aria-current={tab.active ? "page" : undefined}>
-      {tab.label}{tab.count != null && <span>{tab.count.toLocaleString("pl-PL")}</span>}
+      {tab.mark && <i data-state={tab.mark} aria-hidden />}{tab.label}{tab.count != null && <span>{tab.count.toLocaleString("pl-PL")}</span>}
     </Link>)}
   </nav>;
 }

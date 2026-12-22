@@ -63,7 +63,7 @@ export function TabStrip({
     <div className="min-w-0" ref={rootRef}>
       <div className={`relative ${edgeBleedClass} min-w-0`}>
         <div
-          className={`border-b border-border flex gap-0 font-sans text-[12px] sm:text-[13px] overflow-x-auto overscroll-x-contain ${edgePadClass} no-scrollbar`}
+          className={`flex gap-1.5 font-sans text-sm overflow-x-auto overscroll-x-contain ${edgePadClass} no-scrollbar`}
           style={{ scrollSnapType: "x proximity", WebkitOverflowScrolling: "touch" }}
         >
           {tabs.map((t) => {
@@ -73,17 +73,17 @@ export function TabStrip({
                 key={t.id}
                 type="button"
                 onClick={() => select(t.id)}
-                className="cursor-pointer flex items-baseline gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap rounded-none px-3 py-2.5 sm:px-[18px] sm:py-[14px]"
+                className="cursor-pointer flex items-baseline gap-1.5 shrink-0 whitespace-nowrap rounded-full px-3.5 py-2.5 aria-[pressed=false]:hover:bg-[var(--surface)]"
+                aria-pressed={on}
                 style={{
-                  color: on ? "var(--destructive)" : "var(--secondary-foreground)",
-                  borderBottom: on ? "2px solid var(--destructive)" : "2px solid transparent",
-                  marginBottom: -1,
+                  color: on ? "var(--background)" : "var(--secondary-foreground)",
+                  background: on ? "var(--foreground)" : undefined,
                   scrollSnapAlign: "start",
                 }}
               >
                 {t.label}
                 {t.count != null && t.count > 0 && (
-                  <span className="font-mono text-[12px] text-muted-foreground tabular-nums">{t.count}</span>
+                  <span className="text-[13px] opacity-65 tabular-nums">{t.count}</span>
                 )}
               </button>
             );

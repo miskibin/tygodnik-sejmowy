@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from supagraf.enrich.illustrations.models import Article, Candidate, Plan, Review
 from supagraf.enrich.illustrations.pipeline import run_pipeline
 from supagraf.enrich.illustrations.planner import guard_plan
@@ -180,3 +182,8 @@ def test_explicit_no_interiors_does_not_turn_an_outdoor_plan_into_an_interior():
     article = _article("Reklama polityczna — organy i kary")
     plan = guard_plan(article, Plan(route="generate", subject="blank outdoor advertising panel", reason="", prompt="realistic outdoor advertising panel by an empty street, no people, no text, no logos, no signs, no letters, no interiors"))
     assert plan.route == "generate"
+
+@pytest.mark.parametrize("subject", ["Unmarked sealed envelope and plain folded paper", "Zamknięta teczka dokumentów i pióro", "Plain judicial gavel"])
+def test_office_still_life_is_never_generated(subject):
+    plan = guard_plan(_article("Opłaty sądowe"), Plan(route="generate", subject=subject, reason="", prompt=f"photograph of {subject}"))
+    assert plan.route == "none"
