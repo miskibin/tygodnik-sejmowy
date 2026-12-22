@@ -82,5 +82,5 @@ async function loadWeeklyEdition(term: number, sitting: number): Promise<WeeklyE
 }
 
 export function getWeeklyEdition(term: number, sitting: number): Promise<WeeklyEdition> {
-  return unstable_cache(() => loadWeeklyEdition(term, sitting), ["weekly-editorial-edition", "v11", String(term), String(sitting)], { revalidate: 300 })();
+  return unstable_cache(() => loadWeeklyEdition(term, sitting), ["weekly-editorial-edition", "v12", String(term), String(sitting)], { revalidate: 300 })();
 }

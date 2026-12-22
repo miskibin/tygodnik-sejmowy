@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
       "recharts",
     ],
   },
+  async redirects() {
+    // Pages merged into /o-projekcie; old links and search results still work.
+    return ["/alerty", "/manifest", "/budzet"].map(source => ({ source, destination: "/o-projekcie", permanent: false }));
+  },
   async headers() {
     // Dev: skip immutable caching so HMR-rebuilt chunks reach the browser.
     // Next.js itself warns about this on startup, and stale chunks make

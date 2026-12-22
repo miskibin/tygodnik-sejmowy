@@ -142,7 +142,10 @@ declare
   v_terms text[];
 begin
   if p_input is null or length(trim(p_input)) = 0 then return null; end if;
-  select array_agg(public.polish_light_stem(t) || ':*' order by n) into v_terms
+  -- "podatek" / "podatku", "składka" / "składek": the e disappears in other cases.
+  select array_agg(case when t ~ '^[a-z]{3,}ek$'
+                        then '(' || t || ':* | ' || left(t, -2) || 'k:*)'
+                        else public.polish_light_stem(t) || ':*' end order by n) into v_terms
   from unnest(regexp_split_to_array(regexp_replace(lower(unaccent(p_input)), '[^a-z0-9]+', ' ', 'g'), ' '))
        with ordinality as w(t, n)
   where length(t) >= 2

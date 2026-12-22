@@ -1,108 +1,66 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { DirectoryPage, DirectorySearch, DirectoryTabs, directoryHref, directoryStyles as styles, readText } from "@/components/directory/Directory";
+import { Highlight } from "@/components/directory/Highlight";
 import { ftsSearch } from "@/lib/db/fts-search";
-import { type FtsHit, type FtsKind } from "@/lib/db/fts-types";
-import { PageBreadcrumb } from "@/components/chrome/PageBreadcrumb";
-import { SzukajResults } from "./_components/SzukajResults";
+import { FTS_KIND_LABEL, FTS_KINDS, type FtsHit, type FtsKind } from "@/lib/db/fts-types";
 
 export const metadata: Metadata = {
   title: "Szukaj",
-  description:
-    "Pełnotekstowe wyszukiwanie po polsku w drukach, posłach, głosowaniach, komisjach, obietnicach i wystąpieniach.",
+  description: "Szukaj ustaw, głosowań, posłów, komisji, obietnic i wypowiedzi z Sejmu.",
   alternates: { canonical: "/szukaj" },
+  robots: { index: false },
 };
 
-const GROUP_ORDER: FtsKind[] = ["mp", "voting", "print", "committee", "promise", "statement"];
+const EXAMPLES = ["mieszkania", "emerytury", "podatki", "szpitale", "prawo jazdy"];
 
-export default async function SzukajPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string; tab?: string }>;
-}) {
-  const { q: rawQ, tab: rawTab } = await searchParams;
-  const q = (rawQ ?? "").trim();
-  const tab = (rawTab ?? "all").trim();
+function Hit({ hit }: { hit: FtsHit }) {
+  return <li className={styles.row}>
+    <h2 style={{ marginTop: 0 }}><Link href={hit.href}>{hit.label}</Link></h2>
+    {hit.headline && hit.headline !== hit.label && <p className={styles.lead}><Highlight text={hit.headline} /></p>}
+    {hit.meta && <p className={styles.rowMeta} style={{ marginTop: 7 }}>{hit.meta}</p>}
+  </li>;
+}
 
+export default async function SearchPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const q = readText(params.q);
+  const requested = readText(params.tab);
+  const kind = (FTS_KINDS as string[]).includes(requested) ? requested as FtsKind : null;
   let hits: FtsHit[] = [];
-  let errorMsg: string | null = null;
+  let failed = false;
   if (q.length >= 2) {
     try {
-      hits = await ftsSearch(q, "all", 200);
-    } catch (err) {
-      console.error("[/szukaj] ftsSearch failed", err);
-      errorMsg = "Wystąpił błąd podczas wyszukiwania. Spróbuj ponownie za chwilę.";
+      hits = await ftsSearch(q, kind ?? "all", kind ? 60 : 30);
+    } catch (error) {
+      console.error("[/szukaj]", error);
+      failed = true;
     }
   }
+  const href = (tab: FtsKind | null) => directoryHref("/szukaj", { q, tab });
 
-  const counts: Record<FtsKind, number> = {
-    mp: 0, voting: 0, print: 0, committee: 0, promise: 0, statement: 0,
-  };
-  for (const h of hits) counts[h.kind]++;
-
-  return (
-    <main className="bg-background text-foreground min-h-screen">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
-        <PageBreadcrumb
-          items={[{ label: "Szukaj" }]}
-          subtitle={q ? `Zapytanie: „${q}” · ${hits.length} ${hits.length === 1 ? "wynik" : "wyników"}` : undefined}
-        />
-
-        <form method="GET" action="/szukaj" className="mb-8">
-          <div className="flex items-center gap-2 border border-border rounded-full px-4 py-2.5 bg-background focus-within:border-foreground transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-muted-foreground" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <input
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Wpisz frazę — np. 'Tusk', 'CIT', 'rolnictwo'…"
-              className="flex-1 bg-transparent outline-none text-[14px] text-foreground placeholder:text-muted-foreground"
-              autoFocus={!q}
-            />
-            <button
-              type="submit"
-              data-umami-event="search_submit"
-              className="px-3 py-1 rounded-full bg-foreground text-background text-[12px] font-medium"
-            >
-              Szukaj
-            </button>
-          </div>
-        </form>
-
-        {!q && (
-          <div className="text-[14px] text-muted-foreground space-y-3">
-            <p>
-              Pełnotekstowa wyszukiwarka obejmuje: druki sejmowe, posłów, głosowania, komisje,
-              obietnice wyborcze i wystąpienia.
-            </p>
-            <p>
-              Naciśnij <kbd className="font-mono px-1.5 py-0.5 border border-border rounded text-[11px]">Ctrl K</kbd>{" "}
-              w dowolnym miejscu, aby otworzyć szybkie wyszukiwanie.
-            </p>
-          </div>
-        )}
-
-        {q && q.length < 2 && (
-          <div className="text-[14px] text-muted-foreground">Wpisz co najmniej 2 znaki.</div>
-        )}
-
-        {errorMsg && (
-          <div className="text-[14px] text-destructive border border-destructive/40 rounded-md px-4 py-3">
-            {errorMsg}
-          </div>
-        )}
-
-        {q.length >= 2 && !errorMsg && hits.length === 0 && (
-          <div className="text-[14px] text-muted-foreground">
-            Brak wyników dla „{q}”. Spróbuj innej frazy lub krótszego zapytania.
-          </div>
-        )}
-
-        {hits.length > 0 && (
-          <SzukajResults hits={hits} counts={counts} initialTab={tab} groupOrder={GROUP_ORDER} />
-        )}
-      </div>
-    </main>
-  );
+  return <DirectoryPage title={q ? `Wyniki dla „${q}”` : "Szukaj"}>
+    <DirectorySearch path="/szukaj" query={q} label="Szukaj w serwisie" placeholder="Temat, ustawa, nazwisko posła" keep={{ tab: kind }} />
+    {q.length >= 2 ? <div className={styles.filters}>
+      <DirectoryTabs label="Rodzaj wyników" tabs={[
+        { label: "Wszystko", href: href(null), active: !kind },
+        ...(["print", "voting", "mp", "statement", "committee", "promise"] as FtsKind[]).map(id => ({ label: FTS_KIND_LABEL[id], href: href(id), active: kind === id })),
+      ]} />
+    </div> : <p className={styles.empty}>
+      Na przykład: {EXAMPLES.map((example, index) => <span key={example}>{index > 0 && ", "}<Link href={directoryHref("/szukaj", { q: example })}>{example}</Link></span>)}.
+    </p>}
+    {failed && <p className={styles.empty} role="alert">Wyszukiwarka chwilowo nie działa. Spróbuj ponownie za chwilę.</p>}
+    {q.length >= 2 && !failed && hits.length === 0 && <p className={styles.empty}>
+      Nic nie znaleziono{kind ? <> w tej grupie. <Link href={href(null)}>Pokaż wszystkie wyniki</Link></> : ". Spróbuj krótszego hasła albo innego słowa"}.
+    </p>}
+    {kind ? <ul className={styles.list}>{hits.map(hit => <Hit key={hit.id} hit={hit} />)}</ul>
+      : FTS_KINDS.map(id => {
+        const group = hits.filter(hit => hit.kind === id);
+        return group.length > 0 && <section key={id} className={styles.group} aria-labelledby={`grupa-${id}`}>
+          <header><h2 id={`grupa-${id}`}>{FTS_KIND_LABEL[id]}</h2><Link href={href(id)}>Pokaż więcej</Link></header>
+          <ul className={styles.list}>{group.map(hit => <Hit key={hit.id} hit={hit} />)}</ul>
+        </section>;
+      })}
+    {q.length >= 2 && <p className={styles.count}><Link href={directoryHref("/prawo", { q })}>Szukaj „{q}” w treści ustaw</Link></p>}
+  </DirectoryPage>;
 }
