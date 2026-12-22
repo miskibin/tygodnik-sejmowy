@@ -1,7 +1,7 @@
 export const PRIMARY_NAV = [
   { href: "/tygodnik", label: "Tygodnik" },
-  { href: "/proces", label: "Procesy" },
-  { href: "/prawo", label: "Prawo" },
+  { href: "/proces", label: "Ustawy" },
+  { href: "/glosowanie", label: "Głosowania" },
   { href: "/posel", label: "Posłowie" },
 ] as const;
 export const SIDEBAR_MAIN_NAV = PRIMARY_NAV;
@@ -10,7 +10,8 @@ export const SECONDARY_GROUPS = [
     { href: "/posiedzenie", label: "Posiedzenia" },
     { href: "/komisja", label: "Komisje" },
     { href: "/mowa", label: "Wypowiedzi" },
-    { href: "/glosowanie", label: "Głosowania" },
+    { href: "/prawo", label: "Teksty ustaw" },
+    { href: "/jak-powstaje-ustawa", label: "Jak powstaje ustawa" },
   ] },
   { label: "Analizy", items: [
     { href: "/obietnice", label: "Obietnice" },
@@ -20,8 +21,7 @@ export const SECONDARY_GROUPS = [
   ] },
   { label: "Serwis", items: [
     { href: "/o-projekcie", label: "O projekcie" },
-    { href: "/preferencje", label: "Preferencje" },
-    { href: "/alerty", label: "Alerty" },
+    { href: "/preferencje", label: "Moje tematy" },
   ] },
 ] as const;
 export const SECONDARY_NAV = SECONDARY_GROUPS.flatMap(group => [...group.items]);

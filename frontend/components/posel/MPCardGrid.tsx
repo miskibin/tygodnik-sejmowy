@@ -78,7 +78,7 @@ export function MPCardGrid({
         )}
         <div className="min-w-0 flex-1">
           <div className={NAME_TEXT_CLASS[photoSize]}>{name}</div>
-          <div className="font-mono text-[10px] text-muted-foreground mt-1 flex items-center gap-1.5 min-w-0">
+          <div className="font-mono text-[12px] text-muted-foreground mt-1 flex items-center gap-1.5 min-w-0">
             {clubRef ? (
               <ClubBadge
                 klub={clubRef}
@@ -94,7 +94,7 @@ export function MPCardGrid({
             ) : null}
           </div>
           {subline ? (
-            <div className="font-mono text-[10px] text-muted-foreground mt-1 truncate">
+            <div className="font-mono text-[12px] text-muted-foreground mt-1 truncate">
               {subline}
             </div>
           ) : null}

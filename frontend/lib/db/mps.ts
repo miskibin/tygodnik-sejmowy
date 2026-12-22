@@ -79,69 +79,6 @@ export async function getMpsByDistrict(districtNum: number, term = DEFAULT_TERM)
   });
 }
 
-export async function getMostActiveRecent(limit = 8, term = DEFAULT_TERM): Promise<MpListItem[]> {
-  const sb = supabase();
-  const since = new Date();
-  since.setUTCDate(since.getUTCDate() - 30);
-  const sinceIso = since.toISOString();
-
-  const { data: stmts, error: stmtsErr } = await sb
-    .from("proceeding_statements")
-    .select("mp_id")
-    .eq("term", term)
-    .not("mp_id", "is", null)
-    .gte("start_datetime", sinceIso);
-  if (stmtsErr) throw stmtsErr;
-
-  const counts = new Map<number, number>();
-  for (const r of (stmts ?? []) as { mp_id: number | null }[]) {
-    if (r.mp_id == null) continue;
-    counts.set(r.mp_id, (counts.get(r.mp_id) ?? 0) + 1);
-  }
-  const topIds = Array.from(counts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, limit)
-    .map(([id]) => id);
-
-  if (topIds.length === 0) return [];
-
-  const { data: mpsRows, error: mpsErr } = await sb
-    .from("mps")
-    .select(SELECT_MP_COLS)
-    .eq("term", term)
-    .in("mp_id", topIds);
-  if (mpsErr) throw mpsErr;
-
-  const byId = new Map<number, MpListItem>();
-  for (const r of mpsRows ?? []) {
-    const mp = rowToMp(r);
-    byId.set(mp.mpId, {
-      mpId: mp.mpId,
-      firstLastName: mp.firstLastName,
-      clubRef: mp.clubRef,
-      photoUrl: mp.photoUrl,
-      districtNum: mp.districtNum,
-    });
-  }
-  return topIds.map((id) => byId.get(id)).filter((x): x is MpListItem => !!x);
-}
-
-export async function getActiveMpSample(limit = 12, term = DEFAULT_TERM): Promise<MpListItem[]> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("mps")
-    .select(SELECT_MP_COLS)
-    .eq("term", term)
-    .eq("active", true)
-    .order("last_name", { ascending: true })
-    .limit(limit);
-  if (error) throw error;
-  return (data ?? []).map((r): MpListItem => {
-    const mp = rowToMp(r);
-    return { mpId: mp.mpId, firstLastName: mp.firstLastName, clubRef: mp.clubRef, photoUrl: mp.photoUrl, districtNum: mp.districtNum };
-  });
-}
-
 export async function getAllActiveMps(term = DEFAULT_TERM): Promise<MpListItem[]> {
   const sb = supabase();
   const { data, error } = await sb

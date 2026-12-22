@@ -34,7 +34,7 @@ export function BopInfoDialog() {
 
         <div className="text-[14px] leading-[1.6] space-y-4 text-foreground">
           <section>
-            <h3 className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <h3 className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               Skąd pieniądze
             </h3>
             <p>
@@ -47,7 +47,7 @@ export function BopInfoDialog() {
           </section>
 
           <section>
-            <h3 className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <h3 className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               Na co można wydać
             </h3>
             <p>
@@ -64,7 +64,7 @@ export function BopInfoDialog() {
           </section>
 
           <section>
-            <h3 className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <h3 className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               Twarde limity per kategoria
             </h3>
             <ul className="list-disc pl-5 space-y-1.5">
@@ -96,7 +96,7 @@ export function BopInfoDialog() {
           </section>
 
           <section>
-            <h3 className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <h3 className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               Jak to się rozlicza
             </h3>
             <p>
@@ -117,7 +117,7 @@ export function BopInfoDialog() {
           </section>
 
           <section>
-            <h3 className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <h3 className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               Skąd te dane
             </h3>
             <p>
@@ -142,7 +142,7 @@ export function BopInfoDialog() {
           </section>
 
           <section>
-            <h3 className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <h3 className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               Podstawa prawna
             </h3>
             <ul className="list-disc pl-5 space-y-1 text-[12.5px] text-muted-foreground">

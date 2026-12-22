@@ -17,16 +17,11 @@ const DIRECTION_ICON: Record<StageDirectionKind, LucideIcon> = {
   przerwa: Coffee,
 };
 
-function readingTime(text: string): number {
-  const words = text.trim().split(/\s+/).length;
-  return Math.max(1, Math.round(words / 200));
-}
-
 function MarginDirection({ direction }: { direction: StageDirection }) {
   const Icon = DIRECTION_ICON[direction.kind];
   return (
     <div
-      className="flex items-start gap-1.5 text-[11px] tracking-wide text-muted-foreground leading-snug font-medium"
+      className="flex items-start gap-1.5 text-[12px] tracking-wide text-muted-foreground leading-snug font-medium"
       title={direction.label}
     >
       <Icon aria-hidden size={11} strokeWidth={1.75} className="text-destructive mt-[1px] shrink-0" />
@@ -49,12 +44,10 @@ function MarginDirection({ direction }: { direction: StageDirection }) {
 // editor flagged as quotable without scrolling away from the prose.
 export function AnnotatedTranscript({
   bodyText,
-  transcriptUrl,
   viralQuote,
   keyClaims,
 }: {
   bodyText: string;
-  transcriptUrl: string | null;
   viralQuote: string | null;
   keyClaims: string[];
 }) {
@@ -65,28 +58,10 @@ export function AnnotatedTranscript({
     .filter(Boolean);
 
   const paragraphs = rawParagraphs.map((p) => extractStageDirections(p));
-  const minutes = readingTime(cleaned);
   const needles = [viralQuote, ...(keyClaims ?? [])];
 
   return (
     <section className="my-2">
-      <div className="flex items-baseline justify-between gap-4 py-2.5 border-b border-border">
-        <span className="text-[11px] text-muted-foreground font-medium">
-          {minutes} min czytania · {paragraphs.length}{" "}
-          {paragraphs.length === 1 ? "akapit" : "akapitów"}
-        </span>
-        {transcriptUrl && (
-          <a
-            href={transcriptUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="font-mono text-[10px] tracking-wide text-foreground underline decoration-dotted underline-offset-4 hover:decoration-solid"
-          >
-            ↗ Stenogram dnia (PDF)
-          </a>
-        )}
-      </div>
-
       <div className="pt-6">
         {paragraphs.map((p, i) => {
           return (

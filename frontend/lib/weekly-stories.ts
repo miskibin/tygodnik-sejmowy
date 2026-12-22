@@ -6,7 +6,7 @@ export type StoryVote = {
   description: string | null; short_title: string | null; date: string;
   yes: number; no: number; abstain: number; majority_votes: number | null;
   motion_polarity: string | null;
-  kind?: string; options?: { name: string; votes: number }[];
+  kind?: string; options?: { name: string; votes: number }[] | null;
   sourceUrl?: string;
 };
 export type StoryStatement = {
@@ -30,8 +30,10 @@ export type DebateContext = { ord: number; title: string; printNumbers: string[]
 export type WeeklyStory = {
   image?: StoryImage | null;
   id: string; ord: number | null; title: string; officialTitle: string;
+  /** One-sentence gist shown first; the full summary unfolds on request. */
+  lead: string | null;
   summary: string | null; topics: TopicId[]; personas: PersonaId[];
-  projectSummaries?: { number: string; title: string; text: string }[];
+  projectSummaries?: { number: string; title: string; lead: string | null; text: string }[];
   prints: { number: string; title: string; isProject: boolean }[];
   votes: StoryVote[]; speechCount: number;
   quote: { id: number; text: string; speaker: string; mpId: number | null } | null;
@@ -161,14 +163,76 @@ export function voteMeaning(v: StoryVote): VoteMeaning {
   }
   if (v.motion_polarity === "pass" || /całoś(?:cią|ć) projektu/i.test(question)) {
     const context = `${v.description ?? ""} ${v.title} ${question}`;
-    const resolution = /projekt(?:u)? uchwały/i.test(context);
-    const bill = /projekt(?:u)? ustaw|całoś(?:cią|ć) ustaw/i.test(context);
+    // Titles decline the noun: "o poselskim projekcie ustawy", "projekty ustaw".
+    const resolution = /proje(?:kt|kc)\p{L}* uchwał/iu.test(context);
+    const bill = /proje(?:kt|kc)\p{L}* ustaw|całoś(?:cią|ć) ustaw/iu.test(context);
     const subject = resolution ? "uchwałę" : bill ? "ustawę" : "projekt";
     const label = passed ? (bill && !resolution ? "Sejm uchwalił ustawę" : `Sejm przyjął ${subject}`)
       : resolution ? "Sejm odrzucił projekt uchwały" : bill ? "Sejm odrzucił projekt ustawy" : "Sejm odrzucił projekt";
     return { label, question, tone: passed ? "positive" : "negative" };
   }
   return { label: passed ? "Wniosek przyjęty" : "Wniosek odrzucony", question, tone: "neutral" };
+}
+
+export type CaseOutcome = { label: string; detail: string | null; tone: VoteMeaning["tone"]; vote: StoryVote | null };
+
+/** One plain-language outcome for all votes held on the same agenda item.
+ * Several Senate amendments have no single principal vote, so vote is null. */
+export function caseOutcome(votes: StoryVote[]): CaseOutcome | null {
+  const main = principalVote(votes);
+  if (!main) return null;
+  const meaning = voteMeaning(main);
+  if (!votes.some(v => /uchwale Senatu/i.test(v.title))) return { label: meaning.label, detail: null, tone: meaning.tone, vote: main };
+  const amendments = votes.filter(v => /poprawk/i.test(v.topic || v.description || "") && v.motion_polarity !== "pass");
+  if (amendments.length < 2) return { label: meaning.label, detail: meaning.question, tone: meaning.tone, vote: main };
+  const accepted = amendments.filter(v => voteMeaning(v).label === "Poprawka przyjęta").length;
+  return {
+    label: accepted === amendments.length ? "Sejm przyjął wszystkie głosowane poprawki Senatu"
+      : accepted === 0 ? "Sejm odrzucił wszystkie głosowane poprawki Senatu" : "Sejm przyjął część poprawek Senatu",
+    detail: `Przyjęte poprawki: ${accepted} z ${amendments.length} głosowanych.`, tone: "neutral", vote: null,
+  };
+}
+
+const AUTHOR_STEM: [RegExp, string][] = [
+  [/^rządowym /i, "rządowy "], [/^poselskim /i, "poselski "], [/^senackim /i, "senacki "],
+  [/^obywatelskim /i, "obywatelski "], [/^komisyjnym /i, "komisyjny "],
+];
+
+/** Turn an agenda title into a readable heading when no short title exists. */
+export function readableTitle(title: string): string {
+  let text = title.replace(/^Pkt\.\s*\d+\s*/i, "").replace(/\s*[-–]\s*(?:uzasadnia|sprawozdawc)[\s\S]*$/i, "").replace(/\s*\((?:druk|do druk)[^)]*\)/gi, "")
+    .replace(/\s*[-–]\s*(?:kontynuacja|głosowanie)\s*$/i, "").replace(/^(?:Pierwsze|Drugie|Trzecie) czytanie\s+/i, "").trim();
+  text = text.replace(/^(?:Dodatkowe )?Sprawozdani[ea] Komisji[^.]*? o uchwale Senatu w sprawie ustawy/i, "Poprawki Senatu do ustawy");
+  const report = /^(?:Dodatkowe )?Sprawozdani[ea] Komisji(?: [^.]*?)? o (?=(?:rządowym|poselskim|senackim|obywatelskim|komisyjnym|przedstawionym|projekcie))/i.exec(text);
+  if (report) {
+    text = text.slice(report[0].length);
+    for (const [pattern, replacement] of AUTHOR_STEM) text = text.replace(pattern, replacement);
+    text = text.replace(/^przedstawionym przez Prezydenta[^,]*? projekcie /i, "prezydencki projekt ").replace(/^((?:\S+ )?)projekcie /i, "$1projekt ");
+  }
+  text = text.replace(/^(rządow|komisyjn)ego projektu /i, "$1y projekt ").replace(/^(poselsk|senack|obywatelsk)iego projektu /i, "$1i projekt ");
+  text = text.replace(/\.$/, "").trim();
+  return text ? text[0].toLocaleUpperCase("pl") + text.slice(1) : title;
+}
+
+export type DigestGroup = "passed" | "veto" | "senate" | "rejected" | "elected" | "ongoing" | "other";
+export const DIGEST_LABEL: Record<DigestGroup, string> = {
+  passed: "Uchwalone i przyjęte", veto: "Weta prezydenta", senate: "Poprawki Senatu",
+  rejected: "Odrzucone", elected: "Wybory", ongoing: "Prace trwają", other: "Pozostałe punkty",
+};
+
+/** Group stories by what the Sejm actually decided, in reading order. */
+export function weeklyDigest(stories: WeeklyStory[]): { group: DigestGroup; stories: WeeklyStory[] }[] {
+  const groupOf = (story: WeeklyStory): DigestGroup => {
+    const outcome = caseOutcome(story.votes);
+    if (outcome?.vote?.kind === "ON_LIST") return "elected";
+    if (story.phase === "Weto prezydenta") return "veto";
+    if (story.phase === "Poprawki Senatu") return "senate";
+    return outcome?.tone === "positive" ? "passed" : outcome?.tone === "negative" ? "rejected"
+      : story.prints.some(print => print.isProject) ? "ongoing" : "other";
+  };
+  return (Object.keys(DIGEST_LABEL) as DigestGroup[])
+    .map(group => ({ group, stories: stories.filter(story => groupOf(story) === group) }))
+    .filter(entry => entry.stories.length > 0);
 }
 
 export function principalVote(votes: StoryVote[]): StoryVote | null {
@@ -217,11 +281,11 @@ export function buildWeeklyStories(term: number, statements: StoryStatement[], v
     const senate = /uchwale Senatu/i.test(context.title);
     const title = projects.length > 1
       ? `${projects[0].short_title || projects[0].title} — wspólna debata`
-      : projects[0]?.short_title || vote?.short_title || primary?.short_title || context.title.replace(/\s*\(druki?\s+nr[^)]*\)\.?/i, "");
+      : projects[0]?.short_title || vote?.short_title || primary?.short_title || readableTitle(context.title);
     // Keep each proposal separate; prefer substance over a punchline.
     const projectSummaries = projects.length > 1 ? projects.flatMap(p => {
       const text = (p.summary_plain || p.impact_punch)?.trim() || null;
-      return text ? [{ number: p.number, title: p.short_title || p.title, text }] : [];
+      return text ? [{ number: p.number, title: p.short_title || p.title, lead: p.impact_punch?.trim() || null, text }] : [];
     }) : [];
     const summary = vote?.kind === "ON_LIST"
       ? (vote.options?.length ? `Kandydatury: ${vote.options.map(o => o.name).join("; ")}.` : null)
@@ -232,6 +296,7 @@ export function buildWeeklyStories(term: number, statements: StoryStatement[], v
     return {
       id: `${term}-${context.ord}-${context.printNumbers[0] ?? "debata"}`, ord: context.ord,
       title, officialTitle: context.title, summary, projectSummaries,
+      lead: vote?.kind !== "ON_LIST" && projects.length <= 1 ? primary?.impact_punch?.trim() || null : null,
       image: primary?.image ?? null,
       topics: [...new Set([...projects.flatMap(p => dbTagsToTopics(p.topic_tags)), ...speeches.flatMap(s => dbTagsToTopics(s.topic_tags))])],
       personas: [...new Set(projects.flatMap(p => dbTagsToPersonas(p.persona_tags)))],

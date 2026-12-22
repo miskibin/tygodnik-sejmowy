@@ -93,6 +93,10 @@
   --chart-3:              #a1a1aa;
   --chart-4:              #b91c1c;
   --chart-5:              #d4d4d8;
+  --vote-yes:             #1f8a70;
+  --vote-no:              #d1504a;
+  --vote-abstain:         #d9a441;
+  --surface:              #f7f7f8;
   --radius:               0.625rem;
   --sidebar:                     #ffffff;
   --sidebar-foreground:          #09090b;
@@ -123,6 +127,10 @@
   --destructive-foreground: #ffffff;
   --destructive-deep:     #b91c1c;
   --border:               #27272a;
+  --vote-yes:             #35b394;
+  --vote-no:              #e5706a;
+  --vote-abstain:         #e0b45c;
+  --surface:              #131316;
   --input:                #27272a;
   --ring:                 #52525b;
   --rule:                 #27272a;

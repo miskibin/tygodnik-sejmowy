@@ -120,11 +120,11 @@ export function QuoteShareButton({
   };
 
   const label =
-    state === "working" ? "renderuję…" :
-    state === "copied" ? "skopiowano ✓" :
-    state === "downloaded" ? "pobrano ✓" :
-    state === "fail" ? "błąd — spróbuj ponownie" :
-    "📋 Kopiuj jako PNG";
+    state === "working" ? "Przygotowuję…" :
+    state === "copied" ? "Skopiowano" :
+    state === "downloaded" ? "Pobrano" :
+    state === "fail" ? "Nie udało się, spróbuj ponownie" :
+    "Kopiuj cytat jako obrazek";
 
   // Card sub-layout
   const proceedingLine =
@@ -135,26 +135,12 @@ export function QuoteShareButton({
       : null;
 
   return (
-    <div className="flex justify-center mt-3 mb-8">
+    <div className="mt-3">
       <button
         type="button"
         onClick={onClick}
         disabled={state === "working"}
-        aria-label="Kopiuj cytat jako PNG"
-        className="font-mono uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ts-red)]"
-        style={{
-          padding: "6px 14px",
-          border: "1px solid var(--ts-faint)",
-          borderRadius: 999,
-          background:
-            state === "copied" || state === "downloaded" ? "var(--ts-green)" : "var(--ts-paper)",
-          color:
-            state === "copied" || state === "downloaded" ? "var(--ts-paper)" : "var(--ts-ink-soft)",
-          fontSize: 11,
-          letterSpacing: "0.1em",
-          cursor: state === "working" ? "wait" : "pointer",
-          transition: "background 0.18s, color 0.18s",
-        }}
+                className="min-h-[36px] cursor-pointer text-[14px] text-secondary-foreground underline underline-offset-4 hover:text-foreground disabled:cursor-wait"
       >
         {label}
       </button>

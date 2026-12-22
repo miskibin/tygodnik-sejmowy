@@ -38,7 +38,7 @@ export default function GlobalError({
         </h1>
 
         {error.digest && (
-          <div className="mt-3 text-[11px] text-muted-foreground font-medium">
+          <div className="mt-3 text-[12px] text-muted-foreground font-medium">
             kod <span className="text-foreground">{error.digest}</span>
           </div>
         )}

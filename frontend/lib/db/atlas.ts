@@ -323,101 +323,19 @@ export function getMapPlaceholder(): MapData {
   return { isMock: false, districts };
 }
 
-// ──────────────────────────────────────────────────────────────────────────
-// 3. SANKEY — real data from klub_flow_quarter (mig 0058 A5) joined with
-// current clubs.members_count. We compute "before quarter" sizes by inverting
-// the deltas: start_size = current_size + sum(outflows) − sum(inflows).
-// ──────────────────────────────────────────────────────────────────────────
-export type SankeyNode = { id: string; name: string; n: number; color: string; side: "L" | "R" };
-export type SankeyFlow = { from: string; to: string; n: number };
-export type SankeyData = { nodes: SankeyNode[]; flows: SankeyFlow[]; isMock: boolean; quarter: string | null };
+export type ClubMove = { quarter: string; from: string; to: string; count: number };
 
-const SANKEY_KLUB_COLOR_FALLBACK = "#1e6091"; // for clubs (e.g. Centrum) not in KLUB_COLORS
-
-function nodeColor(klub: string): string {
-  return KLUB_COLORS[klub] ?? SANKEY_KLUB_COLOR_FALLBACK;
-}
-
-export async function getKlubFlow(term = 10): Promise<SankeyData> {
-  const sb = supabase();
-  const [flowRes, clubsRes] = await Promise.all([
-    sb.from("klub_flow_quarter")
-      .select("quarter, from_club_short, to_club_short, mp_count")
-      .eq("term", term)
-      .order("quarter", { ascending: false })
-      .order("mp_count", { ascending: false }),
-    sb.from("clubs").select("club_id, members_count").eq("term", term),
-  ]);
-  if (flowRes.error) throw flowRes.error;
-  if (clubsRes.error) throw clubsRes.error;
-
-  type FlowRow = { quarter: string; from_club_short: string; to_club_short: string; mp_count: number };
-  type ClubRow = { club_id: string; members_count: number | null };
-  const allFlows = (flowRes.data ?? []) as FlowRow[];
-  if (allFlows.length === 0) {
-    return { nodes: [], flows: [], isMock: false, quarter: null };
-  }
-  // Latest quarter only — single-quarter sankey reads cleanest. When multi-
-  // quarter selector lands we'll group these.
-  const latestQuarter = allFlows[0].quarter;
-  const flows = allFlows.filter((f) => f.quarter === latestQuarter);
-
-  const currentSize = new Map<string, number>();
-  for (const c of (clubsRes.data ?? []) as ClubRow[]) {
-    currentSize.set(c.club_id, c.members_count ?? 0);
-  }
-
-  const involved = new Set<string>();
-  for (const f of flows) {
-    involved.add(f.from_club_short);
-    involved.add(f.to_club_short);
-  }
-  const outflowSum = new Map<string, number>();
-  const inflowSum = new Map<string, number>();
-  for (const f of flows) {
-    outflowSum.set(f.from_club_short, (outflowSum.get(f.from_club_short) ?? 0) + f.mp_count);
-    inflowSum.set(f.to_club_short, (inflowSum.get(f.to_club_short) ?? 0) + f.mp_count);
-  }
-
-  const nodes: SankeyNode[] = [];
-  for (const klub of involved) {
-    const end = currentSize.get(klub) ?? 0;
-    const start = end + (outflowSum.get(klub) ?? 0) - (inflowSum.get(klub) ?? 0);
-    if (start > 0) {
-      nodes.push({ id: `${klub}_L`, name: klub, n: start, color: nodeColor(klub), side: "L" });
-    }
-    if (end > 0) {
-      nodes.push({ id: `${klub}_R`, name: klub, n: end, color: nodeColor(klub), side: "R" });
-    }
-  }
-
-  // Self-flows: club members who stayed put. Compute as min(start, end) − inflow
-  // contributions to that node. Approximation (good enough for visualization).
-  const allClubs = new Set([...involved]);
-  const sankeyFlows: SankeyFlow[] = [];
-  for (const klub of allClubs) {
-    const end = currentSize.get(klub) ?? 0;
-    const out = outflowSum.get(klub) ?? 0;
-    const stayed = Math.max(0, end - (inflowSum.get(klub) ?? 0));
-    if (stayed > 0) {
-      // Add stayed-in-place ribbon — only if both L and R nodes exist for this klub.
-      const hasL = (currentSize.get(klub) ?? 0) + out - (inflowSum.get(klub) ?? 0) > 0;
-      if (hasL && end > 0) {
-        sankeyFlows.push({ from: `${klub}_L`, to: `${klub}_R`, n: stayed });
-      }
-    }
-  }
-  for (const f of flows) {
-    sankeyFlows.push({ from: `${f.from_club_short}_L`, to: `${f.to_club_short}_R`, n: f.mp_count });
-  }
-
-  return { nodes, flows: sankeyFlows, isMock: false, quarter: latestQuarter };
-}
-
-// Back-compat name; aliased for the orchestrator page that imports both
-// real and mock paths through `safe()`.
-export function getSankeyPlaceholder(): SankeyData {
-  return { nodes: [], flows: [], isMock: true, quarter: null };
+/** Moves between clubs in the four most recent quarters that had any. */
+export async function getClubMoves(term = 10): Promise<ClubMove[]> {
+  const { data, error } = await supabase().from("klub_flow_quarter")
+    .select("quarter, from_club_short, to_club_short, mp_count").eq("term", term)
+    .order("quarter", { ascending: false }).order("mp_count", { ascending: false });
+  if (error) throw error;
+  const moves = (data ?? []).map(row => ({
+    quarter: row.quarter as string, from: row.from_club_short as string, to: row.to_club_short as string, count: row.mp_count as number,
+  }));
+  const recent = new Set([...new Set(moves.map(move => move.quarter))].slice(0, 4));
+  return moves.filter(move => recent.has(move.quarter));
 }
 
 // ──────────────────────────────────────────────────────────────────────────

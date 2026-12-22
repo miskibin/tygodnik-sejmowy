@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
+import type { ProcessStatusRow } from "@/lib/db/process-directory";
 import type { PrintWithStages } from "@/lib/db/prints";
 import { shouldProjectLawTimeline } from "@/lib/process-timeline";
 import { opinionSourceLabel, opinionSourceShort, promiseStatusLabel } from "@/lib/labels";
@@ -11,12 +12,11 @@ import { Summary } from "./Summary";
 import { Timeline } from "./Timeline";
 import { Votings } from "./Votings";
 import { Committees } from "./Committees";
-import { ProceedingPoints } from "./ProceedingPoints";
 import { Sources } from "./Sources";
 import styles from "./process.module.css";
 
-export function ProcessContent({ data, citations }: { data: PrintWithStages; citations: ReactNode }) {
-  const { print, stages, committeeSittings, mainVoting, votingByClub, relatedVotings, subPrints, matchedPromises, outcome, attachments, proceedingPoints } = data;
+export function ProcessContent({ data, status = null, citations }: { data: PrintWithStages; status?: ProcessStatusRow | null; citations: ReactNode }) {
+  const { print, stages, committeeSittings, mainVoting, votingByClub, relatedVotings, subPrints, matchedPromises, outcome, attachments } = data;
   const sourceProps = { term: print.term, number: print.number, attachments, subPrints };
   const vote = mainVoting ? {
     id: mainVoting.votingId, voting_number: mainVoting.votingNumber, title: mainVoting.title,
@@ -28,12 +28,10 @@ export function ProcessContent({ data, citations }: { data: PrintWithStages; cit
 
   return <main className={styles.page}>
     <nav aria-label="Ścieżka strony" className={styles.breadcrumb}>
-      <Link href="/tygodnik"><ArrowLeft size={13} aria-hidden />Tygodnik</Link><ChevronRight size={11} aria-hidden />
-      {mainVoting && <><Link href={`/tygodnik/p/${mainVoting.sitting}`}>Posiedzenie {mainVoting.sitting}</Link><ChevronRight size={11} aria-hidden /></>}
-      <span aria-current="page">Druk {print.number}</span>
-      <Link className="ml-auto" href="/proces">Wszystkie dokumenty</Link>
+      <Link href="/proces"><ArrowLeft size={13} aria-hidden />Ustawy i uchwały</Link>
+      {mainVoting && <><ChevronRight size={11} aria-hidden /><Link href={`/tygodnik/p/${mainVoting.sitting}`}>Posiedzenie {mainVoting.sitting}</Link></>}
     </nav>
-    <Hero print={print} outcome={outcome} mainVoting={mainVoting} stages={stages} />
+    <Hero print={print} process={status} outcome={outcome} mainVoting={mainVoting} stages={stages} />
     <div className={styles.overview}>
       <div id="w-skrocie" className={styles.anchor}><Summary print={print} /></div>
       <div className={styles.decisionSlot}>{vote && mainVoting && <VoteSummary vote={vote} notParticipating={mainVoting.notParticipating} decision />}</div>
@@ -45,8 +43,7 @@ export function ProcessContent({ data, citations }: { data: PrintWithStages; cit
           <Votings votings={relatedVotings} mainVotingId={mainVoting?.votingId ?? null} votingByClub={votingByClub} />
         </div>
         <div id="wypowiedzi" className={styles.anchor}>{citations}</div>
-        <Committees stages={stages} committeeSittings={committeeSittings} />
-        <ProceedingPoints points={proceedingPoints} />
+        <Committees committeeSittings={committeeSittings} />
           {outcome?.act && <section className="mt-8 border-t border-border pt-6">
             <h2 className="text-lg font-medium">{outcome.act.eliId.startsWith("MP/") ? "Publikacja w Monitorze Polskim" : "Publikacja w Dzienniku Ustaw"}</h2>
             <p className="mt-3 text-sm">{outcome.act.displayAddress}</p>

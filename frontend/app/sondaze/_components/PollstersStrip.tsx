@@ -4,7 +4,7 @@ export function PollstersStrip({ rows }: { rows: PollsterSummary[] }) {
   const total = rows.reduce((acc, r) => acc + r.n_polls, 0);
   return (
     <section>
-      <div className="text-[11px] text-muted-foreground mb-3 font-medium">
+      <div className="text-[12px] text-muted-foreground mb-3 font-medium">
         Pracownie · łącznie {total.toLocaleString("pl-PL")} sondaży
       </div>
 
@@ -20,7 +20,7 @@ export function PollstersStrip({ rows }: { rows: PollsterSummary[] }) {
               <div className="h-1 relative border border-border bg-background mb-2">
                 <div className="absolute left-0 top-0 bottom-0 bg-destructive" style={{ width: `${widthPct}%`, opacity: 0.7 }} />
               </div>
-              <div className="flex justify-between font-mono text-[10px] text-muted-foreground tracking-wide">
+              <div className="flex justify-between font-mono text-[12px] text-muted-foreground tracking-wide">
                 <span>{r.code}</span>
                 {r.website ? (
                   <a href={r.website} target="_blank" rel="noopener noreferrer" className="text-destructive hover:underline uppercase tracking-wider">

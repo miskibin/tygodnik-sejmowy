@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { voteDatePl } from "@/lib/format/dates-pl";
 import { voteMeaning, type StoryVote } from "@/lib/weekly-stories";
 import styles from "./editorial.module.css";
 
@@ -15,15 +16,14 @@ export function VoteSummary({ vote, notParticipating, decision = false }: {
   const parts = [
     { key: "yes", count: vote.yes, label: "Za" },
     { key: "no", count: vote.no, label: "Przeciw" },
-    { key: "abstain", count: vote.abstain, label: "Wstrz." },
-    ...(notParticipating != null ? [{ key: "absent", count: notParticipating, label: "Nie głos." }] : []),
+    { key: "abstain", count: vote.abstain, label: "Wstrzymało się" },
+    ...(notParticipating != null ? [{ key: "absent", count: notParticipating, label: "Nie głosowało" }] : []),
   ];
   const candidateVote = vote.kind === "ON_LIST";
 
   return <section className={styles.voteCard} aria-label={`Głosowanie nr ${vote.voting_number}`}>
     <div className={styles.cardMeta}>
-      <span>{decision ? `Ostatnie głosowanie · ${new Date(vote.date).toLocaleDateString("pl-PL", { timeZone: "Europe/Warsaw", day: "numeric", month: "long", year: "numeric" })}` : "Wynik głosowania"}</span>
-      {!decision && <span>Nr {vote.voting_number}</span>}
+      <span>{decision ? `Głosowanie w Sejmie · ${voteDatePl(vote.date)}` : "Wynik głosowania"}</span>
     </div>
     {decision && <h2 className={styles.decision}>{meaning.label}</h2>}
     {candidateVote ? <>
@@ -38,8 +38,7 @@ export function VoteSummary({ vote, notParticipating, decision = false }: {
         {decision && threshold ? <span data-vote="yes" style={{ width: `${Math.min(vote.yes / threshold, 1) * 100}%` }} /> : parts.filter(part => part.count > 0).map(part => <span key={part.key} data-vote={part.key} style={{ width: `${part.count / total * 100}%` }} />)}
         {threshold && <i className={styles.threshold} style={{ left: decision ? "100%" : `${threshold / total * 100}%` }} />}
       </div>}
-      {total > 0 && <div className={styles.scale} aria-hidden><span>{decision && threshold ? "Za ponownym uchwaleniem" : "0"}</span><span>{decision && threshold ? "Próg" : `${total} ${notParticipating == null ? "głosów oddanych" : "posłów"}`}</span></div>}
-      <p className={styles.question}>{meaning.question}</p>
+      {!/^głosowanie nad całością/i.test(meaning.question) && <p className={styles.question}>{meaning.question}</p>}
       {threshold && <p className={styles.thresholdNote}>Do odrzucenia weta potrzeba było <strong>{threshold} głosów za</strong>.{vote.yes < threshold ? ` Zabrakło ${threshold - vote.yes}.` : " Próg został osiągnięty."}</p>}
     </>}
     <Link className={styles.cardLink} href={vote.sourceUrl || `/glosowanie/${vote.id}`}>

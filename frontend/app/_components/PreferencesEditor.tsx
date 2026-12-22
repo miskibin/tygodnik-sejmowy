@@ -100,7 +100,7 @@ export function PreferencesEditor() {
         </div>
       </section>
 
-      <p className="mt-7 mb-0 font-sans text-[11px] text-muted-foreground">
+      <p className="mt-7 mb-0 font-sans text-[12px] text-muted-foreground">
         Zapisane preferencje są używane po wybraniu „Czytaj wybrane tematy”.
       </p>
 

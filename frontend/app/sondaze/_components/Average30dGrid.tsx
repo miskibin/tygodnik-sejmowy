@@ -2,15 +2,8 @@ import type { PollAverageRow } from "@/lib/db/polls";
 import { projectSeatsMap } from "@/lib/polls/seats";
 import { partyColor, partyLabel, partyLogoSrc, RESIDUAL_CODES, SEJM_THRESHOLD_PCT } from "./partyMeta";
 
-const PL_MONTHS_SHORT = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
-
 function fmtPct(n: number): string {
   return n.toLocaleString("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-}
-
-function fmtDayMonth(iso: string): string {
-  const d = new Date(iso + "T00:00:00Z");
-  return `${d.getUTCDate()} ${PL_MONTHS_SHORT[d.getUTCMonth()]}`;
 }
 
 export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
@@ -20,37 +13,11 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
   // Universal x-axis cap so all CI bars share the same scale (max party + 4pp).
   const scaleMax = Math.max(40, Math.ceil((Math.max(0, ...main.map((r) => r.percentage_max_30d)) + 4) / 5) * 5);
 
-  // Date range from the rows themselves — `last_conducted_at` is the freshest
-  // poll per party, so spread tells us the 30d window we're summarising.
-  const dates = main
-    .map((r) => r.last_conducted_at)
-    .filter((d): d is string => !!d)
-    .sort();
-  const dateLo = dates[0];
-  const dateHi = dates[dates.length - 1];
-
-  // Sidebar callout #1 — party with the widest min/max spread (most volatile).
-  const mostVolatile = main
-    .slice()
-    .sort((a, b) => (b.percentage_max_30d - b.percentage_min_30d) - (a.percentage_max_30d - a.percentage_min_30d))[0];
-  // Sidebar callout #2 — closest-to-threshold party that's still under 5%.
-  // If everyone's over, pick the one with the smallest cushion above 5% instead.
-  const subThresholdAll = main.filter((r) => r.percentage_avg < SEJM_THRESHOLD_PCT);
-  const subThreshold = subThresholdAll.length > 0
-    ? subThresholdAll.sort((a, b) => b.percentage_avg - a.percentage_avg)[0]
-    : main.slice().sort((a, b) => a.percentage_avg - b.percentage_avg)[0];
-  const subThresholdProgressPct = subThreshold ? Math.min(100, (subThreshold.percentage_avg / SEJM_THRESHOLD_PCT) * 100) : 0;
-  const subThresholdGap = subThreshold ? SEJM_THRESHOLD_PCT - subThreshold.percentage_avg : 0;
-
   return (
-    <section className="grid gap-8 lg:gap-12 lg:grid-cols-[1.6fr_1fr] items-start min-w-0">
+    <section className="min-w-0">
       <div className="min-w-0">
-        <div className="text-[11px] text-muted-foreground mb-2 font-medium">
-          Średnia ważona{dateLo && dateHi ? ` · ${fmtDayMonth(dateLo)} – ${fmtDayMonth(dateHi)}` : ""}
-        </div>
-        <p className="text-secondary-foreground text-[15px] sm:text-[16px] leading-[1.55] max-w-[680px] mb-6 text-pretty">
-          Wykładniczy zanik z półokresem 14 dni — świeższy sondaż waży więcej. Punkt pokazuje
-          średnią, półprzezroczysty pasek to rozrzut min–max w 30-dniowym oknie.
+        <p className="text-secondary-foreground text-[15px] leading-[1.6] max-w-[68ch] mb-6">
+          Kropka to średnia, a pasek pokazuje najniższy i najwyższy wynik z ostatnich 30 dni.
         </p>
 
         <div className="border-t border-border">
@@ -66,7 +33,7 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
           return (
             <div
               key={r.party_code}
-              className="py-4 sm:py-5 border-b border-border grid items-center gap-3 sm:gap-5 grid-cols-[1fr_auto] sm:[grid-template-columns:minmax(140px,180px)_minmax(0,1fr)_minmax(70px,90px)_minmax(60px,80px)] min-w-0"
+              className="py-4 sm:py-5 border-b border-border grid items-center gap-3 sm:gap-5 grid-cols-[1fr_auto] sm:[grid-template-columns:minmax(140px,180px)_minmax(0,1fr)_minmax(110px,130px)_minmax(80px,90px)] min-w-0"
             >
               {/* Identity */}
               <div className="flex items-center gap-3 min-w-0">
@@ -92,8 +59,8 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
                   <div className="text-[16px] sm:text-[18px] font-medium leading-tight tracking-[-0.01em] truncate">
                     {r.party_code}
                   </div>
-                  <div className="font-sans text-[11px] text-muted-foreground truncate">
-                    {partyLabel(r.party_code)}
+                  <div className="font-sans text-[12px] text-muted-foreground truncate">
+                    {partyLabel(r.party_code) !== r.party_code && partyLabel(r.party_code)}
                   </div>
                 </div>
               </div>
@@ -115,7 +82,7 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
                 />
                 <span
                   aria-hidden
-                  className="absolute top-[20px] font-mono text-[8.5px] text-muted-foreground"
+                  className="absolute top-[20px] font-mono text-[12px] text-muted-foreground"
                   style={{ left: `${(SEJM_THRESHOLD_PCT / scaleMax) * 100}%` }}
                 >
                   {SEJM_THRESHOLD_PCT}%
@@ -130,9 +97,9 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
                 >
                   {fmtPct(r.percentage_avg)}
                 </span>
-                <span className="font-mono text-[11px] text-muted-foreground ml-0.5">%</span>
-                <div className="font-mono text-[9.5px] text-muted-foreground mt-1 hidden sm:block">
-                  min {fmtPct(r.percentage_min_30d)} – max {fmtPct(r.percentage_max_30d)}
+                <span className="font-mono text-[12px] text-muted-foreground ml-0.5">%</span>
+                <div className="font-mono text-[12px] text-muted-foreground mt-1 hidden sm:block">
+                  od {fmtPct(r.percentage_min_30d)} do {fmtPct(r.percentage_max_30d)}
                 </div>
               </div>
 
@@ -146,10 +113,10 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
                     >
                       {seatCount}
                     </div>
-                    <div className="font-mono text-[9.5px] text-muted-foreground mt-1">mandatów</div>
+                    <div className="font-mono text-[12px] text-muted-foreground mt-1">mandatów</div>
                   </>
                 ) : (
-                  <div className="text-[11px] text-muted-foreground tracking-wider leading-tight font-medium">
+                  <div className="text-[12px] text-muted-foreground tracking-wider leading-tight font-medium">
                     pod
                     <br />
                     progiem
@@ -162,7 +129,7 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
       </div>
 
       {residual.length > 0 && (
-        <div className="mt-5 pt-3 border-t border-dashed border-border flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-[10.5px] text-muted-foreground tracking-wide">
+        <div className="mt-5 pt-3 border-t border-dashed border-border flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-[12px] text-muted-foreground tracking-wide">
           <span className="font-medium">Pozostałe:</span>
           {residual.map((r) => (
             <span key={r.party_code}>
@@ -174,69 +141,6 @@ export function Average30dGrid({ rows }: { rows: PollAverageRow[] }) {
       )}
       </div>
 
-      {/* Sidebar — "Co się zmieniło" callouts, mirroring the design mock */}
-      <aside className="min-w-0 lg:sticky lg:top-4">
-        <div className="text-[11px] text-muted-foreground mb-3 font-medium">
-          Co warto wiedzieć
-        </div>
-
-        {mostVolatile && (
-          <div className="bg-muted border border-border p-5 sm:p-6 mb-4">
-            <div className="text-[11px] text-muted-foreground mb-2 font-medium">
-              Największy rozrzut w 30 dniach
-            </div>
-            <div
-              className="font-medium leading-tight tracking-[-0.015em] m-0 text-balance"
-              style={{ fontSize: "clamp(1.4rem, 4vw, 1.85rem)" }}
-            >
-              {partyLabel(mostVolatile.party_code)}
-            </div>
-            <p className="italic text-[14px] sm:text-[15px] text-secondary-foreground mt-2 mb-0 leading-[1.5]">
-              {fmtPct(mostVolatile.percentage_min_30d)}% – {fmtPct(mostVolatile.percentage_max_30d)}% w sondażach z ostatniego miesiąca · różnica{" "}
-              {fmtPct(mostVolatile.percentage_max_30d - mostVolatile.percentage_min_30d)} pkt.
-            </p>
-            <p className="font-mono text-[10.5px] text-muted-foreground mt-3 pt-3 border-t border-border m-0 leading-[1.5]">
-              Pojedyncze sondaże mają błąd statystyczny ±3 pkt — większe rozrzuty zwykle oznaczają,
-              że pracownie różnie próbkują tę grupę wyborców.
-            </p>
-          </div>
-        )}
-
-        {subThreshold && (
-          <div className="border border-border p-5 sm:p-6">
-            <div className="text-[11px] text-muted-foreground mb-3 font-medium">
-              {subThresholdGap > 0 ? `Na granicy progu (${SEJM_THRESHOLD_PCT}%)` : `Najbliżej progu od góry`}
-            </div>
-            <div className="flex items-baseline justify-between gap-3 mb-3 flex-wrap">
-              <span className="text-[20px] sm:text-[22px] font-medium tracking-[-0.01em]">
-                {partyLabel(subThreshold.party_code)}
-              </span>
-              <span
-                className="font-mono text-[12px] tabular-nums"
-                style={{ color: subThresholdGap > 0 ? "var(--warning)" : "var(--success)" }}
-              >
-                {fmtPct(subThreshold.percentage_avg)}% · {subThresholdGap > 0 ? "ryzyko" : "bezpiecznie"}
-              </span>
-            </div>
-            <div className="relative h-1.5 bg-border">
-              <div
-                className="absolute inset-y-0 left-0"
-                style={{ width: `${subThresholdProgressPct}%`, background: partyColor(subThreshold.party_code) }}
-              />
-              <span
-                aria-hidden
-                className="absolute -top-1 bottom-[-4px] border-l-2 border-foreground"
-                style={{ left: "100%", transform: "translateX(-1px)" }}
-              />
-            </div>
-            <p className="font-sans text-[11.5px] text-muted-foreground mt-3 mb-0 leading-[1.5]">
-              {subThresholdGap > 0
-                ? `Brakuje ${fmtPct(subThresholdGap)} pkt do progu. Pod ${SEJM_THRESHOLD_PCT}% partia nie wprowadza nikogo do Sejmu — w średniej liczone, ale w mandatach zero.`
-                : `Zapas ${fmtPct(-subThresholdGap)} pkt nad progiem. Spadek poniżej oznaczałby zero mandatów.`}
-            </p>
-          </div>
-        )}
-      </aside>
     </section>
   );
 }

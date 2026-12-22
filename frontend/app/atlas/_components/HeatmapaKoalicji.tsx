@@ -83,11 +83,11 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
     <section className="min-w-0">
       <SectionHead
         title="Zgodność klubów w głosowaniach"
-        sub="Macierz % zgodności w głosowaniach plenarnych. Bazujemy na większości w klubie — dwa kluby „zgodne” w danym głosowaniu, jeśli ich modalny głos się pokrywa."
+        sub="Liczba w polu to odsetek głosowań, w których większość obu klubów zagłosowała tak samo."
       />
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3 mb-4 sm:mb-5 font-sans text-[12px] items-stretch sm:items-center min-w-0">
-        <span className="text-muted-foreground text-[11px] shrink-0 font-medium">sortuj</span>
+        <span className="text-muted-foreground text-[12px] shrink-0 font-medium">sortuj</span>
         <div className="min-w-0 w-full max-w-full overflow-x-auto pb-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 sm:overflow-visible">
         <ToggleGroup
           type="single"
@@ -209,7 +209,7 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
                   ×
                 </button>
               )}
-              <div className="text-[11px] text-muted-foreground mb-1.5 font-medium">para</div>
+              <div className="text-[12px] text-muted-foreground mb-1.5 font-medium">para</div>
               <div className="flex items-center gap-2 text-[24px] font-medium text-foreground leading-tight mb-2 flex-wrap">
                 <ClubLogo klub={display.a} size={28} />
                 <span>{KLUB_LABELS[display.a] ?? display.a}</span>
@@ -225,20 +225,20 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
               </div>
               <a
                 href={`/szukaj?scope=print&q=${encodeURIComponent(display.a + " " + display.b)}`}
-                className="inline-block font-sans text-[11px] text-foreground underline decoration-dotted underline-offset-4"
+                className="inline-block font-sans text-[12px] text-foreground underline decoration-dotted underline-offset-4"
               >
                 ↗ wspólne sprawy w wyszukiwarce
               </a>
             </div>
           ) : (
             <div className="mb-4 p-4 border border-border" style={{ background: "var(--muted)" }}>
-              <div className="text-[11px] text-muted-foreground mb-1.5 font-medium">próba</div>
+              <div className="text-[12px] text-muted-foreground mb-1.5 font-medium">Porównaliśmy</div>
               <div className="text-[26px] font-normal text-foreground leading-tight">
                 {data.totalVotings.toLocaleString("pl-PL")}
                 <span className="text-muted-foreground text-[16px]"> głosowań</span>
               </div>
               <div className="font-sans text-[12px] text-muted-foreground mt-1">
-                X kadencja Sejmu RP — wszystkie głosowania z udziałem ≥ 2 z głównych klubów.
+                Obecna kadencja, głosowania z udziałem co najmniej dwóch z tych klubów.
               </div>
             </div>
           )}
@@ -252,19 +252,15 @@ export function HeatmapaKoalicji({ data }: { data: KlubHeatmap }) {
           )}
           {coalitionTop && (
             <p className="m-0 mb-3">
-              Najgęstszy klaster: {KLUB_LABELS[coalitionTop.a] ?? coalitionTop.a}–{KLUB_LABELS[coalitionTop.b] ?? coalitionTop.b}
+              Najczęściej zgodne kluby: {KLUB_LABELS[coalitionTop.a] ?? coalitionTop.a}–{KLUB_LABELS[coalitionTop.b] ?? coalitionTop.b}
               {" "}({Math.round(coalitionTop.v * 100)}%).
             </p>
           )}
-          <p className="m-0 text-[14px] text-muted-foreground italic">
-            Modalny głos klubu = opcja ZA/PRZECIW/WSTRZYM. z największą liczbą głosów członków klubu w danym głosowaniu.
-            Tie-break w kolejności ZA → PRZECIW → WSTRZYM.
-          </p>
         </aside>
       </div>
 
       {/* Color legend — explicit gradient with %. */}
-      <div className="mt-6 flex flex-wrap items-center gap-3 font-mono text-[10px] text-muted-foreground">
+      <div className="mt-6 flex flex-wrap items-center gap-3 font-mono text-[12px] text-muted-foreground">
         <span className="font-medium">skala</span>
         <span>0%</span>
         <div

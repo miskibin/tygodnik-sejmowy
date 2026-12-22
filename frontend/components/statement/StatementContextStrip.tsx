@@ -10,15 +10,6 @@ export type ContextItem = {
   isCurrent: boolean;
 };
 
-function formatTime(iso: string | null): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return "—";
-  }
-}
-
 function truncate(s: string, max = 90): string {
   if (s.length <= max) return s;
   return s.slice(0, max - 1).trimEnd() + "…";
@@ -33,27 +24,23 @@ export function StatementContextStrip({ items }: { items: ContextItem[] }) {
     <div>
       <ol className="m-0 p-0 list-none">
         {items.map((it) => {
-          const time = formatTime(it.startDatetime);
-          const preview = it.preview ? truncate(it.preview) : it.function ?? null;
+          const preview = it.preview ? truncate(it.preview, 160) : it.function ?? null;
           const speaker = it.speakerName ?? "—";
           const isCurrent = it.isCurrent;
 
           const inner = (
             <div
               className={
-                "grid grid-cols-[60px_1fr] gap-3 py-2.5 px-3 " +
+                "py-3 px-4 " +
                 (isCurrent
-                  ? "border-l-2 border-destructive bg-muted"
+                  ? "border-l-2 border-foreground bg-muted"
                   : "border-l-2 border-transparent hover:bg-muted")
               }
             >
-              <div className="font-mono text-[11px] tracking-wide text-muted-foreground pt-0.5">
-                {time}
-              </div>
               <div className="min-w-0">
                 <div
                   className={
-                    "font-sans text-[13px] truncate " +
+                    "text-[15px] " +
                     (isCurrent
                       ? "font-semibold text-foreground"
                       : "text-secondary-foreground")
@@ -61,13 +48,13 @@ export function StatementContextStrip({ items }: { items: ContextItem[] }) {
                 >
                   {speaker}
                   {isCurrent && (
-                    <span className="ml-2 text-[11px] text-muted-foreground font-medium">
+                    <span className="ml-2 text-[12px] text-muted-foreground font-medium">
                       ta wypowiedź
                     </span>
                   )}
                 </div>
                 {preview && (
-                  <div className="text-[12px] text-muted-foreground leading-snug mt-0.5 truncate">
+                  <div className="text-[14px] text-muted-foreground leading-snug mt-0.5">
                     {preview}
                   </div>
                 )}

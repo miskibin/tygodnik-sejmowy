@@ -1,542 +1,108 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  getCommittee,
-  getCommitteeMembers,
-  getCommitteeSittings,
-  getCommitteeLinkedPrints,
-  getSubcommittees,
-  parseAgendaHtml,
-  committeeTypeLabel,
-  type CommitteeMember,
-  type CommitteeSitting,
-  type LinkedPrint,
-  type CommitteeListItem,
-} from "@/lib/db/committees";
-import { MPCardGrid } from "@/components/posel/MPCardGrid";
-import { PageBreadcrumb } from "@/components/chrome/PageBreadcrumb";
-import { NotFoundPage } from "@/components/chrome/NotFoundPage";
-import { SittingCard } from "@/components/komisja/SittingCard";
-import { formatRelativePl, pluralPl } from "@/lib/format/relative-pl";
+import { cache } from "react";
+import { ClubBadge } from "@/components/clubs/ClubBadge";
+import { DirectoryTabs, Pager, StatusText, directoryHref, directoryStyles as styles, readPage, readText } from "@/components/directory/Directory";
+import { getCommittee, getCommitteeLinkedPrints, getCommitteeMembers, getCommitteeSittings, getSubcommittees, parseAgendaHtml, type CommitteeMember, type CommitteeSitting } from "@/lib/db/committees";
+import { fullDatePl, todayWarsaw } from "@/lib/format/dates-pl";
+import mpStyles from "../../posel/posel.module.css";
 
-const RANK_LABEL: Record<number, string> = {
-  0: "Przewodniczący",
-  1: "Zastępcy przewodniczącego",
-  2: "Sekretarze",
-  3: "Członkowie",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  FINISHED: "zakończone",
-  ONGOING: "trwa",
-  PLANNED: "planowane",
-};
-
-const STATUS_CLASS: Record<string, string> = {
-  FINISHED: "text-muted-foreground border-border",
-  ONGOING: "text-destructive border-destructive",
-  PLANNED: "text-foreground border-foreground/40",
-};
-
-function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("pl-PL", { day: "2-digit", month: "long", year: "numeric" });
-}
-
-function formatShortDate(iso: string | null): string {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
-export default async function KomisjaPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id: raw } = await params;
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+const load = cache(async (raw: string) => {
   const id = Number(raw);
-  if (!Number.isFinite(id) || id <= 0) notFound();
+  return Number.isSafeInteger(id) && id > 0 ? getCommittee(id) : null;
+});
 
-  let committee: Awaited<ReturnType<typeof getCommittee>> = null;
-  let members: CommitteeMember[] = [];
-  let sittings: CommitteeSitting[] = [];
-  let prints: LinkedPrint[] = [];
-  let subcommittees: CommitteeListItem[] = [];
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const committee = await load((await params).id);
+  return committee ? {
+    title: committee.name,
+    description: committee.scope?.slice(0, 200) ?? `${committee.name}: posiedzenia, projekty i skład.`,
+    alternates: { canonical: `/komisja/${committee.id}` },
+  } : {};
+}
 
-  try {
-    committee = await getCommittee(id);
-    if (committee) {
-      const [m, s, p, sc] = await Promise.all([
-        getCommitteeMembers(committee.id),
-        getCommitteeSittings(committee.id).catch((err) => {
-          console.error("[/komisja/[id]] sittings load failed", { id, err });
-          return [] as CommitteeSitting[];
-        }),
-        getCommitteeLinkedPrints(committee.id).catch((err) => {
-          console.error("[/komisja/[id]] prints load failed", { id, err });
-          return [] as LinkedPrint[];
-        }),
-        getSubcommittees(committee.id).catch((err) => {
-          console.error("[/komisja/[id]] subcommittees load failed", { id, err });
-          return [] as CommitteeListItem[];
-        }),
-      ]);
-      members = m;
-      sittings = s;
-      prints = p;
-      subcommittees = sc;
-    }
-  } catch (err) {
-    console.error("[/komisja/[id]] load failed", { id, err });
-    return (
-      <NotFoundPage
-        entity="Komisja"
-        gender="f"
-        id={id}
-        message="Nie udało się załadować komisji. Spróbuj odświeżyć stronę."
-        backLink={{ href: "/komisja", label: "Wróć do listy komisji →" }}
-      />
-    );
-  }
+const PAGE = 15;
+
+function Sitting({ sitting, planned }: { sitting: CommitteeSitting; planned?: boolean }) {
+  const agenda = parseAgendaHtml(sitting.agendaHtml);
+  const time = sitting.startAt?.match(/T(\d{2}:\d{2})/)?.[1];
+  return <li className={styles.row}>
+    <p className={styles.rowMeta}>
+      {sitting.date && <time dateTime={sitting.date}>{fullDatePl(sitting.date)}{time && time !== "00:00" && `, ${time}`}</time>}
+      {planned && sitting.room && <span>{sitting.room}</span>}
+      {sitting.closed && <span>posiedzenie zamknięte</span>}
+    </p>
+    {agenda.length === 0 ? <h3>Porządek obrad nie został podany</h3> : <h3>{agenda[0].text}</h3>}
+    {agenda.length > 1 && <details className={styles.more}><summary>Pozostałe punkty ({agenda.length - 1})</summary>
+      <ul>{agenda.slice(1).map((item, index) => <li key={index}>{item.text}</li>)}</ul></details>}
+    {sitting.videoPlayerLink && <p className={mpStyles.links}><a href={sitting.videoPlayerLink} target="_blank" rel="noopener noreferrer">Obejrzyj nagranie</a></p>}
+  </li>;
+}
+
+function Members({ members }: { members: CommitteeMember[] }) {
+  return <ul className={mpStyles.people}>{members.map(member => <li key={member.mpId}><Link href={`/posel/${member.mpId}`}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {member.photoUrl ? <img src={member.photoUrl} alt="" width={48} height={60} loading="lazy" /> : <span className={mpStyles.noPhoto} />}
+    <span><strong>{member.firstLastName}</strong>{member.function && <span>{member.function}</span>}
+      <span className={mpStyles.club}><ClubBadge klub={member.clubShort} variant="logo" />{member.clubShort}</span></span>
+  </Link></li>)}</ul>;
+}
+
+const VIEWS = [["", "Posiedzenia"], ["projekty", "Projekty"], ["sklad", "Skład"]] as const;
+
+export default async function CommitteePage({ params, searchParams }: Props) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const committee = await load(id);
   if (!committee) notFound();
+  const view = VIEWS.find(([key]) => key === readText(query.widok))?.[0] ?? "";
+  const path = `/komisja/${committee.id}`;
+  const [members, sittings, prints, subcommittees] = await Promise.all([
+    getCommitteeMembers(committee.id), view === "" ? getCommitteeSittings(committee.id) : [],
+    view === "projekty" ? getCommitteeLinkedPrints(committee.id, 40) : [], view === "sklad" ? getSubcommittees(committee.id) : [],
+  ]);
+  const today = todayWarsaw();
+  // Past sittings still marked as planned were never confirmed by the Sejm API.
+  const upcoming = sittings.filter(s => s.status !== "FINISHED" && s.date && s.date.slice(0, 10) >= today).reverse();
+  const held = sittings.filter(s => s.status !== "PLANNED" && !upcoming.includes(s));
+  const pages = Math.max(1, Math.ceil(held.length / PAGE));
+  const page = Math.min(readPage(query.strona), pages);
+  const named = subcommittees.filter(sub => sub.name && sub.name !== sub.code);
 
-  // Split sittings: planowane (future) vs odbyte (past + ongoing). The "Ostatnie
-  // posiedzenia" feed must not surface future agenda items as "what they did".
-  const todayMs = new Date().setHours(23, 59, 59, 999);
-  const pastSittings: CommitteeSitting[] = [];
-  const futureSittings: CommitteeSitting[] = [];
-  for (const s of sittings) {
-    const sittingMs = s.date ? new Date(s.date).getTime() : 0;
-    const isFuture = s.status === "PLANNED" || (sittingMs > todayMs && s.status !== "FINISHED");
-    if (isFuture) futureSittings.push(s);
-    else pastSittings.push(s);
-  }
+  return <main className={styles.page}>
+    <Link className={mpStyles.back} href="/komisja">← Komisje sejmowe</Link>
+    <h1>{committee.name}</h1>
+    {committee.scope && <p className={styles.intro}>{committee.scope}</p>}
+    <div className={styles.filters}><DirectoryTabs label="Informacje o komisji" tabs={VIEWS.map(([key, label]) => ({
+      label, href: directoryHref(path, { widok: key }), active: key === view, count: key === "sklad" ? members.length : undefined,
+    }))} /></div>
 
-  // Hero stats — counts/dates use past only.
-  const currentYear = new Date().getFullYear();
-  const yearSittings = pastSittings.filter((s) => {
-    if (!s.date) return false;
-    return new Date(s.date).getFullYear() === currentYear;
-  });
-  const lastFinishedDate = pastSittings[0]?.date ?? null;
-  const lastFinishedRelative = formatRelativePl(lastFinishedDate);
+    {view === "" && <>
+      {upcoming.length > 0 && page === 1 && <section className={styles.group}>
+        <header><h2>Zaplanowane posiedzenia</h2></header>
+        <ul className={styles.list}>{upcoming.map(s => <Sitting key={s.id} sitting={s} planned />)}</ul>
+      </section>}
+      {held.length === 0 ? <p className={styles.empty}>Nie odnotowano jeszcze posiedzeń tej komisji.</p> : <section className={styles.group}>
+        <header><h2>Odbyte posiedzenia</h2><span>{held.length}</span></header>
+        <ul className={styles.list}>{held.slice((page - 1) * PAGE, page * PAGE).map(s => <Sitting key={s.id} sitting={s} />)}</ul>
+      </section>}
+      <Pager page={page} pages={pages} href={n => directoryHref(path, { strona: n })} />
+    </>}
 
-  const topSittings = pastSittings.slice(0, 3);
-  const archiveSittings = pastSittings.slice(3);
-  const topAgendas = topSittings.map((s) => parseAgendaHtml(s.agendaHtml));
-  // Upcoming: closest first.
-  const upcomingSittings = [...futureSittings].sort((a, b) => {
-    const at = a.date ? new Date(a.date).getTime() : 0;
-    const bt = b.date ? new Date(b.date).getTime() : 0;
-    return at - bt;
-  }).slice(0, 3);
+    {view === "projekty" && (prints.length === 0 ? <p className={styles.empty}>Nie ma projektów powiązanych z tą komisją.</p>
+      : <ul className={styles.list}>{prints.map(print => <li key={print.printId} className={styles.row}>
+        <p className={styles.rowMeta}>{print.status && <StatusText tone={print.tone}>{print.status}</StatusText>}{print.lastTouched && <span>w komisji: {fullDatePl(print.lastTouched)}</span>}</p>
+        <h2><Link href={`/proces/${print.term}/${encodeURIComponent(print.number)}`}>{print.shortTitle ?? print.title}</Link></h2>
+      </li>)}</ul>)}
 
-  // Roster grouping
-  const grouped = new Map<number, CommitteeMember[]>();
-  for (const m of members) {
-    const arr = grouped.get(m.rank) ?? [];
-    arr.push(m);
-    grouped.set(m.rank, arr);
-  }
-  const ranks = Array.from(grouped.keys()).sort((a, b) => a - b);
-
-  return (
-    <main className="bg-background text-foreground pb-20">
-      <div className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-14 pt-7 md:pt-9">
-        <PageBreadcrumb
-          items={[
-            { label: "Komisje", href: "/komisja" },
-            { label: committee.name },
-          ]}
-          subtitle={
-            <>
-              {committeeTypeLabel(committee.type)} · <span className="font-mono">{committee.code}</span>
-              {committee.scope ? ` — ${committee.scope}` : ""}
-            </>
-          }
-        />
-      </div>
-
-      {/* Hero stats */}
-      <div className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-14 grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 border-b border-border">
-        <Tile
-          k={`Posiedzenia ${currentYear}`}
-          v={String(yearSittings.length)}
-          sub={`${sittings.length} łącznie w tej kadencji`}
-          pos={0}
-        />
-        <Tile
-          k="Ostatnie posiedzenie"
-          v={lastFinishedRelative ?? "—"}
-          sub={lastFinishedDate ? formatShortDate(lastFinishedDate) : "brak danych"}
-          pos={1}
-        />
-        <Tile
-          k="Skład"
-          v={String(members.length)}
-          sub={pluralPl(members.length, ["członek", "członków", "członków"])}
-          pos={2}
-        />
-        <Tile
-          k="Druki"
-          v={prints.length > 0 ? String(prints.length) : "—"}
-          sub={prints.length > 0 ? "ostatnio rozpatrywane" : "brak powiązań"}
-          pos={3}
-        />
-      </div>
-
-      <div className="max-w-[1100px] mx-auto px-4 md:px-8 lg:px-14 pt-8 md:pt-10 space-y-12">
-        {/* Upcoming sittings — only if any are planned */}
-        {upcomingSittings.length > 0 && (
-          <section>
-            <div className="font-sans text-[11px] text-foreground mb-1 font-medium">
-              ✶ Najbliższe posiedzenia · {futureSittings.length}
-            </div>
-            <p className="font-sans text-[12px] text-muted-foreground max-w-[680px] mb-5 leading-relaxed">
-              Zaplanowane na przyszłość. Pełny porządek pojawi się tuż przed posiedzeniem.
-            </p>
-            <UpcomingTimeline sittings={upcomingSittings} />
-          </section>
-        )}
-
-        {/* Past sittings feed */}
-        <section>
-          <div className="font-sans text-[11px] text-muted-foreground mb-1 font-medium">
-            ✶ Ostatnie posiedzenia
-          </div>
-          <p className="font-sans text-[12px] text-muted-foreground max-w-[680px] mb-5 leading-relaxed">
-            Trzy najświeższe odbyte posiedzenia wraz z punktami porządku obrad. Pełne archiwum poniżej.
-          </p>
-
-          {topSittings.length === 0 ? (
-            <p className="text-muted-foreground">
-              Brak zarejestrowanych posiedzeń.
-            </p>
-          ) : (
-            <div className="space-y-4">
-              {topSittings.map((s, i) => (
-                <SittingCard key={s.id} sitting={s} agenda={topAgendas[i]} variant="expanded" />
-              ))}
-            </div>
-          )}
-
-          {archiveSittings.length > 0 && (
-            <details className="mt-6 border border-border">
-              <summary className="cursor-pointer px-4 py-3 font-sans text-[11px] text-muted-foreground hover:text-foreground hover:border-foreground font-medium">
-                Wszystkie odbyte posiedzenia · {pastSittings.length}
-              </summary>
-              <ul className="px-4 pb-2">
-                {archiveSittings.map((s) => (
-                  <ArchiveSittingRow key={s.id} s={s} />
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
-
-        {/* Linked prints */}
-        {prints.length > 0 && (
-          <section>
-            <div className="font-sans text-[11px] text-muted-foreground mb-1 font-medium">
-              ✶ Druki nad którymi pracuje komisja
-            </div>
-            <p className="font-sans text-[12px] text-muted-foreground max-w-[680px] mb-4 leading-relaxed">
-              Projekty ustaw i inne dokumenty, w których komisja brała udział na którymś z etapów. ✓ = wydała sprawozdanie.
-            </p>
-            <ul className="border border-border divide-y divide-border">
-              {prints.map((p) => (
-                <li key={p.printId}>
-                  <Link
-                    href={`/proces/${p.term}/${encodeURIComponent(p.number)}`}
-                    className="flex items-baseline gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/40 transition-colors"
-                  >
-                    <span className="font-mono text-[11px] tracking-wide text-muted-foreground w-16 shrink-0">
-                      {p.number}
-                    </span>
-                    <span className="text-[14.5px] leading-snug flex-1 min-w-0">
-                      {p.shortTitle ?? p.title}
-                    </span>
-                    {p.hadReport && (
-                      <span
-                        className="font-sans text-[11px] border border-foreground/40 text-foreground px-1.5 py-0.5 shrink-0 font-medium"
-                        title="Komisja wydała sprawozdanie"
-                      >
-                        ✓ sprawozd.
-                      </span>
-                    )}
-                    <span className="font-sans text-[11px] text-muted-foreground tabular-nums w-28 text-right shrink-0 hidden sm:inline">
-                      {formatRelativePl(p.lastTouched) ?? "—"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {/* Subcommittees */}
-        {subcommittees.length > 0 && (
-          <section>
-            <div className="font-sans text-[11px] text-muted-foreground mb-1 font-medium">
-              ✶ Podkomisje · {subcommittees.length}
-            </div>
-            <p className="font-sans text-[12px] text-muted-foreground max-w-[680px] mb-4 leading-relaxed">
-              Mniejsze zespoły powołane wewnątrz komisji do prac szczegółowych.
-            </p>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {subcommittees.map((sc) => {
-                const hasName = sc.name && sc.name !== sc.code;
-                const displayName = hasName ? sc.name : `Podkomisja ${sc.code}`;
-                return (
-                  <li key={sc.id}>
-                    <Link
-                      href={`/komisja/${sc.id}`}
-                      className="block border border-border hover:border-foreground transition-colors px-3 py-2.5"
-                    >
-                      <div className="flex items-baseline gap-x-3">
-                        <span className="text-[11px] tracking-wide text-muted-foreground shrink-0 font-medium">
-                          {sc.code}
-                        </span>
-                        <span
-                          className={`text-[14px] leading-snug min-w-0 flex-1 ${
-                            hasName ? "" : "italic text-muted-foreground"
-                          }`}
-                        >
-                          {displayName}
-                        </span>
-                        {sc.memberCount > 0 && (
-                          <span className="font-mono text-[10.5px] text-muted-foreground shrink-0">
-                            {sc.memberCount} czł.
-                          </span>
-                        )}
-                      </div>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        )}
-
-        {/* Composition */}
-        <section>
-          <div className="font-sans text-[11px] text-muted-foreground mb-5 font-medium">
-            ✶ Skład komisji
-          </div>
-
-          {members.length === 0 ? (
-            <p className="text-muted-foreground">
-              Skład zostanie uzupełniony.
-            </p>
-          ) : (
-            <div className="space-y-8">
-              {ranks.map((rank) => {
-                const group = grouped.get(rank) ?? [];
-                if (group.length === 0) return null;
-                return (
-                  <div key={rank}>
-                    <div className="font-sans text-[11px] text-muted-foreground mb-3 font-medium">
-                      {RANK_LABEL[rank] ?? "Członkowie"} · {group.length}
-                    </div>
-                    <ul className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-                      {group.map((m) => (
-                        <li key={m.mpId}>
-                          <MPCardGrid
-                            mpId={m.mpId}
-                            name={m.firstLastName}
-                            photoUrl={m.photoUrl}
-                            clubRef={m.clubShort}
-                            district={m.districtNum}
-                            subline={m.function}
-                            photoSize="sm"
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* Meta footer */}
-        <section className="border-t border-border pt-5 font-sans text-[11.5px] text-muted-foreground">
-          <div className="flex flex-wrap gap-x-5 gap-y-1">
-            <span>
-              <span className="text-[11px] mr-1 font-medium">Powołana:</span>
-              {formatDate(committee.appointmentDate)}
-            </span>
-            <span>
-              <span className="text-[11px] mr-1 font-medium">Skład z dnia:</span>
-              {formatDate(committee.compositionDate)}
-            </span>
-            {committee.phone && (
-              <span>
-                <span className="text-[11px] mr-1 font-medium">Tel.:</span>
-                <span className="font-mono">{committee.phone}</span>
-              </span>
-            )}
-          </div>
-        </section>
-      </div>
-    </main>
-  );
-}
-
-function UpcomingTimeline({ sittings }: { sittings: CommitteeSitting[] }) {
-  // Group consecutive sittings by ISO date so same-day items cluster under
-  // one date marker. Order already chronological (closest first) when passed in.
-  type Group = { dateIso: string | null; items: CommitteeSitting[] };
-  const groups: Group[] = [];
-  for (const s of sittings) {
-    const key = s.date ? s.date.slice(0, 10) : null;
-    const tail = groups[groups.length - 1];
-    if (tail && tail.dateIso === key) tail.items.push(s);
-    else groups.push({ dateIso: key, items: [s] });
-  }
-
-  return (
-    <ol className="relative pl-7 md:pl-9 border-l-2 border-border space-y-7">
-      {groups.map((g, gi) => {
-        const dateLabel = g.dateIso
-          ? new Date(g.dateIso).toLocaleDateString("pl-PL", { day: "2-digit", month: "long", year: "numeric" })
-          : "—";
-        const dow = g.dateIso
-          ? new Date(g.dateIso).toLocaleDateString("pl-PL", { weekday: "long" })
-          : null;
-        const relative = formatRelativePlFuture(g.dateIso);
-        const isFirst = gi === 0;
-        return (
-          <li key={`${g.dateIso}-${gi}`} className="relative">
-            <span
-              aria-hidden
-              className={`absolute -left-[34px] md:-left-[42px] top-1 w-3 h-3 rounded-full border-2 ${
-                isFirst ? "bg-destructive border-destructive" : "bg-background border-foreground/60"
-              }`}
-            />
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-2">
-              <span className="text-[16px] md:text-[17px] font-medium leading-none tracking-[-0.01em]">
-                {dateLabel}
-              </span>
-              {relative && (
-                <span
-                  className={`font-sans text-[11px] font-medium ${
-                    isFirst ? "text-destructive" : "text-foreground"
-                  }`}
-                >
-                  {relative}
-                </span>
-              )}
-              {dow && (
-                <span className="font-sans text-[11px] text-muted-foreground">{dow}</span>
-              )}
-            </div>
-            <ul className="space-y-2.5">
-              {g.items.map((s) => {
-                const oneLine = s.agendaText.length > 180
-                  ? s.agendaText.slice(0, 180).trimEnd() + "…"
-                  : s.agendaText;
-                return (
-                  <li key={s.id} className="border border-border bg-background px-3 py-2.5">
-                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                      <span className="font-sans text-[11px] border border-foreground/40 text-foreground px-1.5 py-0.5 font-medium">
-                        planowane
-                      </span>
-                      <span className="font-sans text-[10.5px] text-muted-foreground tracking-[0.08em]">
-                        nr {s.num}
-                      </span>
-                      {s.remote && (
-                        <span className="font-sans text-[11px] text-muted-foreground font-medium">
-                          zdalne
-                        </span>
-                      )}
-                      {s.room && (
-                        <span className="font-sans text-[11px] text-muted-foreground ml-auto">
-                          {s.room}
-                        </span>
-                      )}
-                    </div>
-                    {oneLine && (
-                      <p className="text-[13.5px] leading-snug text-secondary-foreground mt-1.5 max-w-[820px]">
-                        {oneLine}
-                      </p>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function formatRelativePlFuture(iso: string | null): string | null {
-  if (!iso) return null;
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return null;
-  const days = Math.round((d.getTime() - Date.now()) / 86_400_000);
-  if (days <= 0) return "dziś";
-  if (days === 1) return "jutro";
-  if (days < 7) return `za ${days} dni`;
-  if (days < 30) {
-    const w = Math.floor(days / 7);
-    return `za ${w} ${w === 1 ? "tydzień" : "tyg."}`;
-  }
-  const m = Math.floor(days / 30);
-  return `za ${m} mies.`;
-}
-
-function ArchiveSittingRow({ s }: { s: CommitteeSitting }) {
-  const status = s.status ?? "FINISHED";
-  const dateLabel = s.date
-    ? new Date(s.date).toLocaleDateString("pl-PL", { day: "2-digit", month: "long", year: "numeric" })
-    : "—";
-  const oneLine = s.agendaText.length > 140 ? s.agendaText.slice(0, 140).trimEnd() + "…" : s.agendaText;
-  return (
-    <li className="border-b border-border last:border-b-0 py-3">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="text-[14px]">{dateLabel}</span>
-        <span className="font-sans text-[10.5px] text-muted-foreground tracking-[0.08em]">nr {s.num}</span>
-        <span className={`font-sans text-[11px] font-medium border px-1.5 py-0.5 ${STATUS_CLASS[status] ?? STATUS_CLASS.FINISHED}`}>
-          {STATUS_LABEL[status] ?? status.toLowerCase()}
-        </span>
-        {s.videoPlayerLink && (
-          <a
-            href={s.videoPlayerLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto font-sans text-[11px] underline decoration-dotted underline-offset-4 hover:text-foreground"
-          >
-            ▶ wideo
-          </a>
-        )}
-      </div>
-      {oneLine && (
-        <p className="text-[13px] leading-snug text-muted-foreground mt-1 max-w-[820px]">
-          {oneLine}
-        </p>
-      )}
-    </li>
-  );
-}
-
-function Tile({ k, v, sub, pos }: { k: string; v: string; sub: string; pos: number }) {
-  return (
-    <div
-      className="py-4"
-      style={{
-        borderRight: pos < 3 ? "1px solid var(--border)" : undefined,
-        borderBottom: pos < 2 ? "1px solid var(--border)" : undefined,
-        paddingRight: pos < 3 ? 16 : 0,
-      }}
-    >
-      <div className="font-sans text-[11px] text-muted-foreground mb-1 font-medium">{k}</div>
-      <div
-        className="font-medium leading-none mb-1 tracking-[-0.02em]"
-        style={{ fontSize: "clamp(1.05rem, 2.2vw, 1.4rem)" }}
-      >
-        {v}
-      </div>
-      <div className="font-sans text-[10.5px] text-muted-foreground leading-tight truncate">{sub}</div>
-    </div>
-  );
+    {view === "sklad" && <>
+      {members.length === 0 ? <p className={styles.empty}>Sejm nie podał jeszcze składu tej komisji.</p> : <Members members={members} />}
+      {named.length > 0 && <section className={styles.group}>
+        <header><h2>Podkomisje</h2></header>
+        <ul className={styles.list}>{named.map(sub => <li key={sub.id} className={styles.row}><h3><Link href={`/komisja/${sub.id}`}>{sub.name}</Link></h3></li>)}</ul>
+      </section>}
+      {committee.compositionDate && <p className={styles.count}>Skład z {fullDatePl(committee.compositionDate)}.</p>}
+    </>}
+  </main>;
 }

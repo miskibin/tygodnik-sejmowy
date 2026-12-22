@@ -13,7 +13,6 @@ const ROWS: ReadonlyArray<{ r: number; c: number }> = [
 ];
 
 const SEAT_TOTAL = 460;
-const ARC_TOTAL = ROWS.reduce((s, a) => s + a.c, 0); // 460
 
 type DotProps = {
   cx: number;
@@ -25,36 +24,10 @@ type DotProps = {
 };
 
 function colorForVote(vote: Seat["vote"]) {
-  if (vote === "YES") return { fill: "var(--success)", stroke: "none", strokeWidth: 0, opacity: 1 };
-  if (vote === "NO") return { fill: "var(--destructive)", stroke: "none", strokeWidth: 0, opacity: 1 };
-  if (vote === "ABSTAIN") return { fill: "var(--warning)", stroke: "none", strokeWidth: 0, opacity: 1 };
+  if (vote === "YES") return { fill: "var(--vote-yes)", stroke: "none", strokeWidth: 0, opacity: 1 };
+  if (vote === "NO") return { fill: "var(--vote-no)", stroke: "none", strokeWidth: 0, opacity: 1 };
+  if (vote === "ABSTAIN") return { fill: "var(--vote-abstain)", stroke: "none", strokeWidth: 0, opacity: 1 };
   return { fill: "var(--border)", stroke: "var(--muted-foreground)", strokeWidth: 1, opacity: 0.55 };
-}
-
-function Swatch({
-  color,
-  label,
-  hollow = false,
-}: {
-  color: string;
-  label: string;
-  hollow?: boolean;
-}) {
-  return (
-    <span className="inline-flex items-center" style={{ gap: 7 }}>
-      <span
-        aria-hidden
-        style={{
-          width: 10,
-          height: 10,
-          borderRadius: "50%",
-          background: hollow ? "transparent" : color,
-          border: hollow ? `1px solid ${color}` : "none",
-        }}
-      />
-      {label}
-    </span>
-  );
 }
 
 // Largest-remainder allocation: distribute `cap` integer seats across
@@ -176,14 +149,6 @@ export function Hemicycle460({ seats }: { seats: Seat[] }) {
     };
   });
 
-  let yes = 0, no = 0, abstain = 0, other = 0;
-  for (const d of dots) {
-    if (d.fill === "var(--success)") yes++;
-    else if (d.fill === "var(--destructive)") no++;
-    else if (d.fill === "var(--warning)") abstain++;
-    else other++;
-  }
-
   // Logos sit on a ring just outside the outermost arc.
   const LOGO_RING_R = 478;
 
@@ -191,6 +156,7 @@ export function Hemicycle460({ seats }: { seats: Seat[] }) {
     <div style={{ position: "relative" }}>
       <svg
         viewBox="-540 -540 1080 580"
+        aria-hidden
         style={{ width: "100%", height: "auto", display: "block" }}
       >
         <style>{`circle.hover-grow{transition:r 0.12s}circle.hover-grow:hover{r:7}`}</style>
@@ -269,31 +235,6 @@ export function Hemicycle460({ seats }: { seats: Seat[] }) {
 
       </svg>
 
-      <div
-        className="flex flex-wrap justify-center font-sans"
-        style={{
-          gap: 18,
-          marginTop: -8,
-          fontSize: 11,
-          color: "var(--secondary-foreground)",
-        }}
-      >
-        <Swatch color="var(--success)" label={`ZA — ${yes}`} />
-        <Swatch color="var(--destructive)" label={`PRZECIW — ${no}`} />
-        <Swatch color="var(--warning)" label={`WSTRZYMAŁ — ${abstain}`} />
-        <Swatch color="var(--border)" hollow label={`NIEOBECNY — ${other}`} />
-      </div>
-
-      <div
-        className="text-center font-medium"
-        style={{
-          marginTop: 14,
-          fontSize: 11,
-          color: "var(--muted-foreground)",
-        }}
-      >
-        sala plenarna · {SEAT_TOTAL} mandatów
-      </div>
     </div>
   );
 }

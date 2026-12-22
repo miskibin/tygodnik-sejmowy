@@ -11,7 +11,7 @@ from .models import Article, Plan
 
 PLANNER_MODEL = LLM_MODELS["flash"]
 PLAN_PROMPT = "illustration_plan"
-PLAN_PROMPT_VERSION = 2
+PLAN_PROMPT_VERSION = 3
 
 # The rejected ETPC courtroom concept must never be regenerated as generic decor.
 _AUTHENTIC_ONLY = re.compile(
@@ -19,6 +19,8 @@ _AUTHENTIC_ONLY = re.compile(
     r"Strasbourg|Trybunał Konstytucyjny|Sąd Najwyższy|Sejm|Senat)\b", re.I
 )
 _INVENTED_INTERIOR = re.compile(r"\b(?:courtroom|court room|sala sądowa|sądowa|hearing room|interior|office|corridor|meeting room|workplace|workshop|polling station|ballot box|biuro|korytarz|sala spotkań|miejsce pracy|warsztat|lokal wyborczy|urna wyborcza)\b", re.I)
+# Office still lifes fit every bill and illustrate none; the site shows the vote instead.
+_OFFICE_FILLER = re.compile(r"\b(?:papers?|envelopes?|folders?|documents?|paperwork|notebooks?|pens?|gavel|dongles?|kopert\w*|teczk\w*|kart\w* papieru)\b", re.I)
 _NEGATED_INTERIOR = re.compile(r"\b(?:no|without)\s+(?:any\s+)?interiors?\b", re.I)
 
 
@@ -43,6 +45,10 @@ def guard_plan(article: Article, plan: Plan) -> Plan:
     if plan.route == "generate" and _INVENTED_INTERIOR.search(_NEGATED_INTERIOR.sub("", plan.prompt) + " " + plan.subject):
         return Plan(route="none", subject=plan.subject,
                     reason="Generic interior scenes are not generated.",
+                    prompt="", search_queries=[], required_identity="")
+    if plan.route == "generate" and _OFFICE_FILLER.search(plan.subject):
+        return Plan(route="none", subject=plan.subject,
+                    reason="Office objects do not illustrate the subject.",
                     prompt="", search_queries=[], required_identity="")
     if plan.route == "generate":
         return Plan(route="generate", subject=plan.subject, reason=plan.reason,

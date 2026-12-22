@@ -12,5 +12,5 @@ export function SondazeTabsClient({
   tabs: SondazeTab[];
   panels: Record<string, ReactNode>;
 }) {
-  return <TabStrip tabs={tabs} panels={panels} />;
+  return <TabStrip tabs={tabs} panels={panels} edgeBleedClass="-mx-5 md:-mx-8" edgePadClass="px-5 md:px-8" />;
 }

@@ -23,6 +23,3 @@ export function isQuarterVisibleForParty(code: string, quarterStart: string): bo
   const activeFromDate = new Date(`${activeFrom}T00:00:00Z`);
   return quarterEnd >= activeFromDate;
 }
-
-export const NON_ADDITIVE_SERIES_NOTE =
-  "Suma serii nie musi dawać 100%: część pracowni pyta o całe bloki, a część o odłamy (np. Lewica/Razem, Konfederacja/KKP).";

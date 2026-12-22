@@ -12,7 +12,7 @@ export function TopicChips({ tags }: { tags: string[] }) {
         return (
           <span
             key={t}
-            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-sans text-[11px]"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-sans text-[12px]"
             style={{
               background: "var(--muted)",
               border: `1px solid ${color}40`,
@@ -45,7 +45,7 @@ export function AddresseeChip({ addressee }: { addressee: string | null }) {
   const label = ADDRESSEE_LABELS[addressee] ?? `do: ${addressee}`;
   return (
     <span
-      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] border border-border text-secondary-foreground font-medium"
+      className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] border border-border text-secondary-foreground font-medium"
       title={label}
     >
       <span className="text-destructive" aria-hidden>→</span>

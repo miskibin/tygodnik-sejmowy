@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from supagraf.db import DB_RETRY_EXC, supabase
-from supagraf.enrich import LLM_MODELS
+from supagraf.enrich import LLM_MODELS, current_model
 from supagraf.enrich.audit import with_model_run
 from supagraf.enrich.llm import call_structured
 
@@ -40,7 +40,7 @@ MAX_MENTIONED_PER_LIST = 20
 MAX_MENTIONED_PRINTS = 64
 
 # Default to flash for utterances. SUPAGRAF_UTTERANCE_LLM_MODEL > LLM_MODELS["flash"].
-UTTERANCE_LLM_MODEL = os.environ.get("SUPAGRAF_UTTERANCE_LLM_MODEL", LLM_MODELS["flash"])
+UTTERANCE_LLM_MODEL = current_model(os.environ.get("SUPAGRAF_UTTERANCE_LLM_MODEL", LLM_MODELS["flash"]))
 
 Tone = Literal[
     "konfrontacyjny",

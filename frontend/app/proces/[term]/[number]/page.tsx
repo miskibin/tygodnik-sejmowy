@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPrint } from "@/lib/db/prints";
+import { getProcessStatus } from "@/lib/db/process-directory";
 import { getProcessCitations } from "@/lib/db/statements";
 import { Citations } from "./_components/Citations";
 import { ProcessContent } from "./_components/ProcessContent";
@@ -11,7 +12,7 @@ import { ProcessContent } from "./_components/ProcessContent";
 // experience depends on no cached HTML. Without this, ISR/static could
 // freeze the sample. Build manifest confirmed this route stays "ƒ"
 // (dynamic).
-export const revalidate = 0;
+export const revalidate = 300;
 
 export async function generateMetadata({
   params,
@@ -25,7 +26,7 @@ export async function generateMetadata({
   const baseTitle = p.shortTitle?.trim() || p.title?.trim() || `Druk ${term}/${number}`;
   // Drop Polish "ustawa o" boilerplate from title where possible — keeps
   // <title> scannable in SERPs (~60-char window).
-  const title = `Druk ${term}/${number} — ${baseTitle}`.slice(0, 110);
+  const title = `${baseTitle} (druk ${number})`.slice(0, 110);
   const desc =
     p.impactPunch?.trim() ||
     p.summaryPlain?.trim()?.slice(0, 240) ||
@@ -56,9 +57,9 @@ export default async function DrukPage({
   const term = Number(rawTerm);
   if (!Number.isSafeInteger(term) || term <= 0) notFound();
 
-  const data = await getPrint(term, number);
+  const [data, status] = await Promise.all([getPrint(term, number), getProcessStatus(term, number)]);
   if (!data) notFound();
-  return <ProcessContent data={data} citations={
+  return <ProcessContent data={data} status={status} citations={
     <Suspense fallback={<p role="status" className="py-6 text-sm text-muted-foreground">Wczytywanie wypowiedzi…</p>}>
       <ProcessCitations term={term} number={number} />
     </Suspense>
@@ -73,5 +74,5 @@ async function ProcessCitations({ term, number }: { term: number; number: string
     console.error("Process citations unavailable", { term, number, err });
     return <p className="text-sm text-muted-foreground">Wypowiedzi są chwilowo niedostępne.</p>;
   }
-  return items.length > 0 ? <Citations items={items} /> : <p className="text-sm text-muted-foreground">Brak wypowiedzi przypisanych do tego dokumentu w dostępnych danych.</p>;
+  return items.length > 0 ? <Citations items={items} /> : null;
 }

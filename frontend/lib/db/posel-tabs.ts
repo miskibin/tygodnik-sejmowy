@@ -2,6 +2,7 @@ import "server-only";
 
 import { cleanStatementBody } from "@/lib/speechExcerpt";
 import { supabase } from "@/lib/supabase";
+import type { StoryVote } from "@/lib/weekly-stories";
 import {
   computePromiseAlignment,
   type MotionPolarity,
@@ -17,162 +18,21 @@ export { MP_QUESTIONS_STATEMENTS_TAB_LIMIT } from "@/lib/posel-tab-page-size";
 
 export type VoteValue = "YES" | "NO" | "ABSTAIN" | "ABSENT" | "PRESENT";
 
-export type MpVoteRow = {
-  votingId: number;
-  date: string | null;
-  title: string;
-  yes: number;
-  no: number;
-  abstain: number;
-  vote: VoteValue;
-  clubWinner: VoteValue | null;
-  printTerm: number | null;
-  printNumber: string | null;
-  printShortTitle: string | null;
-  processTitle: string | null;
-  stageType: string | null;
-};
+export type MpVoteTotals = { yes: number; no: number; abstain: number; absent: number; total: number; dissent: number };
+/** One vote of one MP; `club_line` is what most of their club at that time chose. */
+export type MpVoteRow = StoryVote & { print_number: string | null; print_title: string | null; vote: string; club_line: string | null };
 
-export type MpVotesData = {
-  rows: MpVoteRow[];
-  totals: { yes: number; no: number; abstain: number; absent: number; present: number };
-  monthly: Array<{ ym: string; yes: number; no: number; abstain: number; absent: number }>;
-  dissentCount: number;
-};
+export const MP_VOTES_PAGE = 30;
 
-function clubWinner(yes: number, no: number, abstain: number): VoteValue | null {
-  const total = yes + no + abstain;
-  if (total === 0) return null;
-  if (yes >= no && yes >= abstain) return "YES";
-  if (no >= abstain) return "NO";
-  return "ABSTAIN";
-}
-
-export async function getMpVotes(mpId: number, term = DEFAULT_TERM): Promise<MpVotesData> {
+export async function getMpVotes(mpId: number, { dissent = false, page = 1 } = {}, term = DEFAULT_TERM): Promise<{ totals: MpVoteTotals; rows: MpVoteRow[] }> {
   const sb = supabase();
-
-  const [mpRes, votesRes] = await Promise.all([
-    sb.from("mps").select("club_ref").eq("term", term).eq("mp_id", mpId).maybeSingle(),
-    sb.from("votes").select("voting_id, vote").eq("term", term).eq("mp_id", mpId).limit(2000),
+  const [totals, rows] = await Promise.all([
+    sb.rpc("mp_vote_totals", { p_term: term, p_mp_id: mpId }).single(),
+    sb.rpc("mp_vote_rows", { p_term: term, p_mp_id: mpId, p_dissent: dissent, p_limit: MP_VOTES_PAGE, p_offset: (page - 1) * MP_VOTES_PAGE }),
   ]);
-  if (votesRes.error) throw votesRes.error;
-  const clubRef = (mpRes.data?.club_ref as string | null) ?? null;
-  const voteRows = (votesRes.data ?? []) as Array<{ voting_id: number; vote: string }>;
-  if (voteRows.length === 0) {
-    return {
-      rows: [],
-      totals: { yes: 0, no: 0, abstain: 0, absent: 0, present: 0 },
-      monthly: [],
-      dissentCount: 0,
-    };
-  }
-
-  const voteByVotingId = new Map<number, VoteValue>();
-  for (const v of voteRows) voteByVotingId.set(v.voting_id, v.vote as VoteValue);
-  const votingIds = Array.from(voteByVotingId.keys());
-
-  const [vmeta, vclub] = await Promise.all([
-    sb.from("votings").select("id, date, title").in("id", votingIds).limit(votingIds.length),
-    clubRef
-      ? sb
-          .from("voting_by_club")
-          .select("voting_id, club_short, yes, no, abstain")
-          .eq("term", term)
-          .eq("club_short", clubRef)
-          .in("voting_id", votingIds)
-          .limit(votingIds.length)
-      : Promise.resolve({ data: [] as Array<{ voting_id: number; yes: number; no: number; abstain: number }>, error: null }),
-  ]);
-  if (vmeta.error) throw vmeta.error;
-  if ("error" in vclub && vclub.error) throw vclub.error;
-
-  // voting_row_context (mig 0060/0062) — single-row context per voting:
-  //   stage_type (Voting / CommitteeReport / SenatePosition / Amendment / ...)
-  //   primary print short_title + term/number, parent process title.
-  const ctxRes = await sb
-    .from("voting_row_context")
-    .select("voting_id, stage_type, print_term, print_number, print_short_title, print_title, process_title")
-    .in("voting_id", votingIds)
-    .limit(votingIds.length);
-  if (ctxRes.error) throw ctxRes.error;
-  type Ctx = {
-    voting_id: number;
-    stage_type: string | null;
-    print_term: number | null;
-    print_number: string | null;
-    print_short_title: string | null;
-    print_title: string | null;
-    process_title: string | null;
-  };
-  const ctxByVoting = new Map<number, Ctx>();
-  for (const c of (ctxRes.data ?? []) as Ctx[]) ctxByVoting.set(c.voting_id, c);
-
-  const meta = (vmeta.data ?? []) as Array<{ id: number; date: string | null; title: string | null }>;
-  const metaById = new Map<number, { date: string | null; title: string | null }>();
-  for (const m of meta) metaById.set(m.id, { date: m.date, title: m.title });
-
-  const clubData = ((vclub as { data: Array<{ voting_id: number; yes: number; no: number; abstain: number }> }).data ?? []);
-  const clubByVoting = new Map<number, { yes: number; no: number; abstain: number }>();
-  for (const c of clubData) clubByVoting.set(c.voting_id, { yes: c.yes, no: c.no, abstain: c.abstain });
-
-  const rows: MpVoteRow[] = votingIds.map((vid) => {
-    const m = metaById.get(vid) ?? { date: null, title: null };
-    const c = clubByVoting.get(vid);
-    const winner = c ? clubWinner(c.yes, c.no, c.abstain) : null;
-    const ctx = ctxByVoting.get(vid) ?? null;
-    return {
-      votingId: vid,
-      date: m.date,
-      title: m.title ?? "",
-      yes: c?.yes ?? 0,
-      no: c?.no ?? 0,
-      abstain: c?.abstain ?? 0,
-      vote: voteByVotingId.get(vid) as VoteValue,
-      clubWinner: winner,
-      printTerm: ctx?.print_term ?? null,
-      printNumber: ctx?.print_number ?? null,
-      printShortTitle: ctx?.print_short_title ?? null,
-      processTitle: ctx?.process_title ?? null,
-      stageType: ctx?.stage_type ?? null,
-    };
-  });
-
-  rows.sort((a, b) => {
-    const da = a.date ? Date.parse(a.date) : 0;
-    const db = b.date ? Date.parse(b.date) : 0;
-    return db - da;
-  });
-
-  const totals = { yes: 0, no: 0, abstain: 0, absent: 0, present: 0 };
-  let dissentCount = 0;
-  const monthAcc = new Map<string, { yes: number; no: number; abstain: number; absent: number }>();
-  for (const r of rows) {
-    if (r.vote === "YES") totals.yes++;
-    else if (r.vote === "NO") totals.no++;
-    else if (r.vote === "ABSTAIN") totals.abstain++;
-    else if (r.vote === "ABSENT") totals.absent++;
-    else if (r.vote === "PRESENT") totals.present++;
-    if (r.clubWinner && r.clubWinner !== r.vote && (r.vote === "YES" || r.vote === "NO" || r.vote === "ABSTAIN")) {
-      dissentCount++;
-    }
-    if (r.date) {
-      const ym = r.date.slice(0, 7);
-      let bucket = monthAcc.get(ym);
-      if (!bucket) {
-        bucket = { yes: 0, no: 0, abstain: 0, absent: 0 };
-        monthAcc.set(ym, bucket);
-      }
-      if (r.vote === "YES") bucket.yes++;
-      else if (r.vote === "NO") bucket.no++;
-      else if (r.vote === "ABSTAIN") bucket.abstain++;
-      else if (r.vote === "ABSENT" || r.vote === "PRESENT") bucket.absent++;
-    }
-  }
-  const monthly = Array.from(monthAcc.entries())
-    .map(([ym, v]) => ({ ym, ...v }))
-    .sort((a, b) => a.ym.localeCompare(b.ym));
-
-  return { rows, totals, monthly, dissentCount };
+  if (totals.error) throw totals.error;
+  if (rows.error) throw rows.error;
+  return { totals: totals.data as MpVoteTotals, rows: (rows.data ?? []) as MpVoteRow[] };
 }
 
 export type MpQuestionRow = {
@@ -317,21 +177,6 @@ export type MpStatementRow = {
   proceedingDay: string | null;
 };
 
-/** Aggregates over all plenary statements for an MP (full DB scan). */
-export type MpStatementsStats = {
-  total: number;
-  proceedingsTouched: number;
-  longest: number;
-  monthly: Array<{ ym: string; count: number }>;
-};
-
-type StmtSlim = {
-  id: number;
-  start_datetime: string | null;
-  body_text: string | null;
-  proceeding_day_id: number | null;
-};
-
 type StmtRowFull = {
   id: number;
   start_datetime: string | null;
@@ -342,86 +187,6 @@ type StmtRowFull = {
   secretary: boolean | null;
   proceeding_day_id: number | null;
 };
-
-export async function getMpStatementsStats(mpId: number, term = DEFAULT_TERM): Promise<MpStatementsStats> {
-  const sb = supabase();
-  const { count: totalN, error: cErr } = await sb
-    .from("proceeding_statements")
-    .select("*", { count: "exact", head: true })
-    .eq("term", term)
-    .eq("mp_id", mpId);
-  if (cErr) throw cErr;
-  const total = totalN ?? 0;
-  if (total === 0) {
-    return { total: 0, proceedingsTouched: 0, longest: 0, monthly: [] };
-  }
-
-  const stmts: StmtSlim[] = [];
-  for (let offset = 0; ; offset += STATS_FETCH_PAGE) {
-    const { data, error } = await sb
-      .from("proceeding_statements")
-      .select("id, start_datetime, body_text, proceeding_day_id")
-      .eq("term", term)
-      .eq("mp_id", mpId)
-      .order("start_datetime", { ascending: false, nullsFirst: false })
-      .range(offset, offset + STATS_FETCH_PAGE - 1);
-    if (error) throw error;
-    const chunk = (data ?? []) as StmtSlim[];
-    stmts.push(...chunk);
-    if (chunk.length < STATS_FETCH_PAGE) break;
-  }
-
-  const dayIds = Array.from(new Set(stmts.map((s) => s.proceeding_day_id).filter((x): x is number => x != null)));
-  const dayInfo = new Map<number, { date: string | null; proceedingNumber: number | null }>();
-  if (dayIds.length) {
-    const dRes = await sb
-      .from("proceeding_days")
-      .select("id, date, proceeding_id")
-      .in("id", dayIds)
-      .limit(Math.max(dayIds.length, 1));
-    if (dRes.error) throw dRes.error;
-    type D = { id: number; date: string | null; proceeding_id: number | null };
-    const days = (dRes.data ?? []) as D[];
-    const procIds = Array.from(new Set(days.map((d) => d.proceeding_id).filter((x): x is number => x != null)));
-    const procNumByPid = new Map<number, number>();
-    if (procIds.length) {
-      const pRes = await sb.from("proceedings").select("id, number").in("id", procIds).limit(procIds.length);
-      if (pRes.error) throw pRes.error;
-      for (const p of (pRes.data ?? []) as Array<{ id: number; number: number }>) procNumByPid.set(p.id, p.number);
-    }
-    for (const d of days) {
-      dayInfo.set(d.id, {
-        date: d.date,
-        proceedingNumber: d.proceeding_id != null ? procNumByPid.get(d.proceeding_id) ?? null : null,
-      });
-    }
-  }
-
-  const proceedings = new Set<number>();
-  let longest = 0;
-  const monthAcc = new Map<string, number>();
-  for (const s of stmts) {
-    const body = s.body_text ?? "";
-    if (body.length > longest) longest = body.length;
-    const di = s.proceeding_day_id != null ? dayInfo.get(s.proceeding_day_id) : null;
-    if (di?.proceedingNumber != null) proceedings.add(di.proceedingNumber);
-    const dt = s.start_datetime ?? di?.date ?? null;
-    if (dt) {
-      const ym = dt.slice(0, 7);
-      monthAcc.set(ym, (monthAcc.get(ym) ?? 0) + 1);
-    }
-  }
-  const monthly = Array.from(monthAcc.entries())
-    .map(([ym, count]) => ({ ym, count }))
-    .sort((a, b) => a.ym.localeCompare(b.ym));
-
-  return {
-    total,
-    proceedingsTouched: proceedings.size,
-    longest,
-    monthly,
-  };
-}
 
 export async function getMpStatementsRows(
   mpId: number,

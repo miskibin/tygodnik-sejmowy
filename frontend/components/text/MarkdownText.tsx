@@ -41,9 +41,6 @@ const INTERNAL_PREFIXES = [
   "/tygodnik",
   "/szukaj",
   "/o-projekcie",
-  "/budzet",
-  "/manifest",
-  "/alerty",
 ];
 
 function isInternalHref(href: string): boolean {

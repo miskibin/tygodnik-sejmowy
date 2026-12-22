@@ -201,12 +201,6 @@ export type SubPrint = {
   attachments: string[];
 };
 
-// Filename list for a print's attachments (ordered). Empty list = no files.
-export type PrintAttachments = {
-  number: string;
-  filenames: string[];
-};
-
 export type MatchedPromise = {
   promiseId: number;
   partyCode: string | null;
@@ -242,40 +236,6 @@ export type ProcessOutcome = {
   documentType: string | null;
 };
 
-export type MainVotingSeat = {
-  mp_id: number;
-  club_ref: string | null;
-  vote: string;
-};
-
-// Agenda point of a plenary sitting where this print was procedowany.
-// Two source paths merge per sitting:
-//   * agenda_item_prints (mig 0028) — what Sejm scheduled in the porządek
-//     obrad. Carries ord + title.
-//   * process_stages.sitting_num — what actually happened (I/II/III czytanie,
-//     głosowanie, sprawozdanie). Useful when a print was procedowany at a
-//     sitting but Sejm never wrote it into the agenda HTML (e.g. druk 2530
-//     in sitting 57).
-// `agendaItemId` is null on stage-only rows; `stages` is empty on agenda-only.
-// statementCount only fires when there's an agenda anchor (statement_print_links
-// agenda_item_id key).
-export type ProceedingPointStage = {
-  stageType: string;
-  stageName: string;
-  stageDate: string | null;
-};
-
-export type ProceedingPoint = {
-  agendaItemId: number | null;
-  sittingNum: number;
-  sittingTitle: string;
-  sittingDates: string[];
-  ord: number | null;
-  title: string | null;
-  statementCount: number;
-  stages: ProceedingPointStage[];
-};
-
 export type PrintWithStages = {
   print: PrintDetail;
   stages: ProcessStage[];
@@ -285,9 +245,6 @@ export type PrintWithStages = {
   mainVoting: LinkedVoting | null;
   // Per-klub yes/no/abstain tally for mainVoting (from voting_by_club view).
   votingByClub: ClubTally[];
-  // Per-MP votes for mainVoting — feeds the HemicycleChart on the druk
-  // detail page. Empty when no main voting is linked.
-  mainVotingSeats: MainVotingSeat[];
   // All votings linked to this print (incl. mainVoting at index 0). Ranked by
   // role priority then voting_number desc — same order as mainVoting picker.
   relatedVotings: LinkedVoting[];
@@ -298,10 +255,6 @@ export type PrintWithStages = {
   outcome: ProcessOutcome | null;
   // Attachments for the main print (ordered by ordinal).
   attachments: string[];
-  // Plenary sitting agenda points where this print appeared. Grouped per
-  // sitting in the UI. Empty when the print never made it to a plenary agenda
-  // (e.g. still in committee, or only mentioned indirectly).
-  proceedingPoints: ProceedingPoint[];
 };
 
 const SELECT_DETAIL =
@@ -354,10 +307,9 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
   // Dependency graph (read after `printId`):
   //   - proc (processes)          — independent  -> drives stagesRows + actRow
   //   - committeeSittingRows      — independent
-  //   - linkedRows (voting links) — independent  -> drives clubsRes + seatsRes
+  //   - linkedRows (voting links) — independent  -> drives clubsRes
   //   - subRows                   — independent  -> drives attRows
   //   - matchRows (promises)      — independent
-  //   - aipRows (agenda items)    — independent
   //   - linkRows (stmt prints)    — independent
   //   - affectedMap               — independent (own helper, RPC)
   // ---------------------------------------------------------------------
@@ -367,8 +319,6 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
     linkedRowsRes,
     subRowsRes,
     matchRowsRes,
-    aipRowsRes,
-    stmtLinkRowsRes,
     affectedMap,
   ] = await Promise.all([
     sb
@@ -402,40 +352,24 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
       .eq("print_term", term)
       .eq("print_number", number)
       .eq("match_status", "confirmed"),
-    sb
-      .from("agenda_item_prints")
-      .select(
-        "agenda_items:agenda_item_id(id, ord, title, proceedings:proceeding_id(number, title, dates))",
-      )
-      .eq("term", term)
-      .eq("print_number", number),
-    sb
-      .from("statement_print_links")
-      .select("agenda_item_id")
-      .eq("print_id", printId)
-      .not("agenda_item_id", "is", null),
     fetchAffected([printId]),
   ]);
 
   // Surface PostgREST errors from Phase 1. Without these, transient 503 /
   // RLS failures silently produce a partial page (empty relatedVotings,
-  // empty subPrints, missing proceedingPoints) that revalidate then caches
+  // empty subPrints) that revalidate then caches
   // for 5 minutes. Better to fail the request and let the next hit retry.
   if (procRes.error) throw procRes.error;
   if (committeeSittingRowsRes.error) throw committeeSittingRowsRes.error;
   if (linkedRowsRes.error) throw linkedRowsRes.error;
   if (subRowsRes.error) throw subRowsRes.error;
   if (matchRowsRes.error) throw matchRowsRes.error;
-  if (aipRowsRes.error) throw aipRowsRes.error;
-  if (stmtLinkRowsRes.error) throw stmtLinkRowsRes.error;
 
   const proc = procRes.data;
   const committeeSittingRows = committeeSittingRowsRes.data;
   const linkedRows = linkedRowsRes.data;
   const subRows = subRowsRes.data;
   const matchRows = matchRowsRes.data;
-  const aipRows = aipRowsRes.data;
-  const stmtLinkRows = stmtLinkRowsRes.data;
 
   // ---------------------------------------------------------------------
   // Phase 2: dependent reads (chained after Phase 1 resolved).
@@ -566,23 +500,13 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
 
   // Per-club tally for the canonical voting (view voting_by_club from mig 0047).
   let votingByClub: ClubTally[] = [];
-  let mainVotingSeats: MainVotingSeat[] = [];
   if (mainVoting) {
-    const [clubsRes, seatsRes] = await Promise.all([
-      sb
+    const clubsRes = await sb
         .from("voting_by_club")
         .select("club_short, club_name, yes, no, abstain, not_voting, total")
         .eq("voting_id", mainVoting.votingId)
-        .order("yes", { ascending: false }),
-      // Per-MP votes for the HemicycleChart on the druk page. Same query
-      // shape used by the tygodnik feed enricher in lib/db/events.ts.
-      sb
-        .from("votes")
-        .select("mp_id, club_ref, vote")
-        .eq("voting_id", mainVoting.votingId),
-    ]);
+        .order("yes", { ascending: false });
     if (clubsRes.error) throw clubsRes.error;
-    if (seatsRes.error) throw seatsRes.error;
     votingByClub = (clubsRes.data ?? []).map((r) => ({
       clubShort: (r.club_short as string) ?? "",
       clubName: (r.club_name as string) ?? "",
@@ -591,11 +515,6 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
       abstain: (r.abstain as number) ?? 0,
       notVoting: (r.not_voting as number) ?? 0,
       total: (r.total as number) ?? 0,
-    }));
-    mainVotingSeats = ((seatsRes.data ?? []) as MainVotingSeat[]).map((r) => ({
-      mp_id: r.mp_id,
-      club_ref: r.club_ref,
-      vote: r.vote,
     }));
   }
 
@@ -637,114 +556,6 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
       };
     })
     .filter((x): x is MatchedPromise => !!x);
-
-  // Plenary agenda points (mig 0028) where this print is referenced. Joined
-  // up to proceedings for sitting num/title/dates. aipRows + stmtLinkRows
-  // already fetched in Phase 1.
-  type AgendaItemJoined = {
-    id: number;
-    ord: number;
-    title: string;
-    proceedings: { number: number; title: string; dates: string[] } | { number: number; title: string; dates: string[] }[] | null;
-  };
-  const agendaItems: AgendaItemJoined[] = (aipRows ?? [])
-    .map((r) => {
-      const ai = (r as { agenda_items: AgendaItemJoined | AgendaItemJoined[] | null }).agenda_items;
-      return Array.isArray(ai) ? ai[0] : ai;
-    })
-    .filter((x): x is AgendaItemJoined => !!x);
-
-  const stmtCountByItem = new Map<number, number>();
-  if (agendaItems.length > 0) {
-    for (const r of (stmtLinkRows ?? []) as Array<{ agenda_item_id: number }>) {
-      stmtCountByItem.set(r.agenda_item_id, (stmtCountByItem.get(r.agenda_item_id) ?? 0) + 1);
-    }
-  }
-
-  // Source A: agenda_item_prints rows (what Sejm scheduled).
-  const agendaPoints = agendaItems
-    .map((ai) => {
-      const proc = Array.isArray(ai.proceedings) ? ai.proceedings[0] : ai.proceedings;
-      if (!proc) return null;
-      return {
-        agendaItemId: ai.id as number | null,
-        sittingNum: proc.number,
-        sittingTitle: proc.title,
-        sittingDates: proc.dates ?? [],
-        ord: ai.ord as number | null,
-        title: ai.title as string | null,
-        statementCount: stmtCountByItem.get(ai.id) ?? 0,
-        stages: [] as ProceedingPointStage[],
-      };
-    })
-    .filter((x): x is ProceedingPoint => !!x);
-
-  // Source B: process_stages with sitting_num set (what actually happened on
-  // the floor — I/II czytanie, głosowanie, sprawozdanie). Reuse stagesRows
-  // already fetched above for the Timeline — same columns, same filter, no
-  // need for a second roundtrip.
-  const stagesBySitting = new Map<number, ProceedingPointStage[]>();
-  for (const r of stagesRows ?? []) {
-    const sittingNum = r.sitting_num as number | null;
-    if (sittingNum == null) continue;
-    const list = stagesBySitting.get(sittingNum) ?? [];
-    list.push({
-      stageType: (r.stage_type as string) ?? "",
-      stageName: (r.stage_name as string) ?? "",
-      stageDate: (r.stage_date as string) ?? null,
-    });
-    stagesBySitting.set(sittingNum, list);
-  }
-
-  // Backfill sitting metadata for stage-only sittings (no agenda anchor → no
-  // proceedings join available yet). One query scoped to the delta.
-  const haveSittingNums = new Set(agendaPoints.map((p) => p.sittingNum));
-  const sittingMeta = new Map<number, { title: string; dates: string[] }>();
-  const missingSittings = [...stagesBySitting.keys()].filter((n) => !haveSittingNums.has(n));
-  if (missingSittings.length > 0) {
-    const { data: procRows } = await sb
-      .from("proceedings")
-      .select("number, title, dates")
-      .eq("term", term)
-      .in("number", missingSittings);
-    for (const r of (procRows ?? []) as Array<{ number: number; title: string; dates: string[] }>) {
-      sittingMeta.set(r.number, { title: r.title, dates: r.dates ?? [] });
-    }
-  }
-
-  // Merge per sitting. When both sources hit the same sitting, stages attach
-  // to the FIRST agenda point of that sitting (typical: 1 agenda item → 1-2
-  // stages = czytanie + głosowanie). Stage-only sittings (e.g. Sejm proceduje
-  // bez wpisu do agenda_html, jak druk 2530 w 57.) get one synthetic row.
-  const seenSittings = new Set<number>();
-  const proceedingPoints: ProceedingPoint[] = [];
-  for (const ap of agendaPoints) {
-    const stages = !seenSittings.has(ap.sittingNum)
-      ? (stagesBySitting.get(ap.sittingNum) ?? [])
-      : [];
-    proceedingPoints.push({ ...ap, stages });
-    seenSittings.add(ap.sittingNum);
-  }
-  for (const sn of stagesBySitting.keys()) {
-    if (seenSittings.has(sn)) continue;
-    const meta = sittingMeta.get(sn);
-    if (!meta) continue;
-    proceedingPoints.push({
-      agendaItemId: null,
-      sittingNum: sn,
-      sittingTitle: meta.title,
-      sittingDates: meta.dates,
-      ord: null,
-      title: null,
-      statementCount: 0,
-      stages: stagesBySitting.get(sn) ?? [],
-    });
-    seenSittings.add(sn);
-  }
-  proceedingPoints.sort((a, b) => {
-    if (a.sittingNum !== b.sittingNum) return a.sittingNum - b.sittingNum;
-    return (a.ord ?? Number.MAX_SAFE_INTEGER) - (b.ord ?? Number.MAX_SAFE_INTEGER);
-  });
 
   const sponsorMpsRaw = p.sponsor_mps as unknown;
   const sponsorMps: string[] = Array.isArray(sponsorMpsRaw)
@@ -789,13 +600,11 @@ export async function getPrint(term: number, number: string): Promise<PrintWithS
     committeeSittings,
     mainVoting,
     votingByClub,
-    mainVotingSeats,
     relatedVotings,
     subPrints,
     matchedPromises,
     outcome,
     attachments,
-    proceedingPoints,
   };
 }
 
@@ -827,111 +636,6 @@ export async function getSittingsIndex(term = 10): Promise<SittingInfo[]> {
     lastDate: (r.last_date as string) ?? "",
     printCount: (r.print_count as number) ?? 0,
   }));
-}
-
-// Latest sitting (highest sitting_num) that actually has eligible prints.
-// Used to default `/tygodnik` to the most recent non-empty issue — the
-// current sitting is often "in progress" with 0 enriched prints yet.
-export async function getLatestSittingWithPrints(term = 10): Promise<SittingInfo | null> {
-  const sb = supabase();
-  const { data, error } = await sb
-    .from("tygodnik_sittings")
-    .select("term, sitting_num, sitting_title, first_date, last_date, print_count")
-    .eq("term", term)
-    .gt("print_count", 0)
-    .order("sitting_num", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return null;
-  return {
-    term: data.term as number,
-    sittingNum: data.sitting_num as number,
-    title: (data.sitting_title as string) ?? "",
-    firstDate: (data.first_date as string) ?? "",
-    lastDate: (data.last_date as string) ?? "",
-    printCount: (data.print_count as number) ?? 0,
-  };
-}
-
-// Per-sitting Tygodnik feed. Same filters as `getBriefItems` (projekt_ustawy
-// only, non-meta, non-procedural, has impact_punch); scoped to one sitting
-// via `print_sitting_assignment`. Ranked by homepage_score DESC.
-export async function getBriefItemsBySitting(term: number, sittingNum: number): Promise<BriefItem[]> {
-  const sb = supabase();
-
-  // 1. Print IDs assigned to this sitting.
-  const { data: assigned, error: ae } = await sb
-    .from("print_sitting_assignment")
-    .select("print_id")
-    .eq("term", term)
-    .eq("sitting_num", sittingNum);
-  if (ae) throw ae;
-  const ids = (assigned ?? []).map((r) => r.print_id as number);
-  if (ids.length === 0) return [];
-
-  // 2. Score lookup (filtered by view's eligibility).
-  const { data: scored, error: se } = await sb
-    .from("print_homepage_score")
-    .select("print_id, homepage_score, is_meta_document, is_procedural")
-    .in("print_id", ids)
-    .eq("is_meta_document", false)
-    .eq("is_procedural", false);
-  if (se) throw se;
-  const eligibleIds = (scored ?? []).map((r) => r.print_id as number);
-  if (eligibleIds.length === 0) return [];
-  const scoreById = new Map<number, number>();
-  for (const r of scored ?? []) scoreById.set(r.print_id as number, (r.homepage_score as number) ?? 0);
-
-  // 3. Hydrate prints metadata (only ones with impact_punch).
-  const { data, error } = await sb
-    .from("prints")
-    .select(
-      "id, term, number, short_title, title, change_date, impact_punch, summary_plain, citizen_action, persona_tags, topic_tags, document_category, is_procedural, is_meta_document",
-    )
-    .in("id", eligibleIds)
-    .not("impact_punch", "is", null);
-  if (error) throw error;
-
-  const printIds = (data ?? []).map((r) => r.id as number);
-  const affectedMap = await fetchAffected(printIds);
-
-  const items: BriefItem[] = (data ?? []).map((r): BriefItem => ({
-    id: r.id as number,
-    term: r.term as number,
-    number: r.number as string,
-    shortTitle: (r.short_title as string) ?? "",
-    title: (r.title as string) ?? "",
-    changeDate: (r.change_date as string) ?? null,
-    impactPunch: (r.impact_punch as string) ?? "",
-    summaryPlain: (r.summary_plain as string) ?? null,
-    citizenAction: (r.citizen_action as string) ?? null,
-    affectedGroups: affectedMap.get(r.id as number) ?? [],
-    personas: dbTagsToPersonas(r.persona_tags as string[] | null),
-    topics: dbTagsToTopics(r.topic_tags as string[] | null),
-    documentCategory: ((r.document_category as string) ?? null) as DocumentCategory,
-    isProcedural: !!r.is_procedural,
-    isMetaDocument: !!r.is_meta_document,
-    homepageScore: scoreById.get(r.id as number) ?? null,
-    stance: null,
-    stanceConfidence: null,
-    sponsorAuthority: null,
-    currentStageType: null,
-    processPassed: null,
-    voting: null,
-    topQuote: null,
-  }));
-
-  items.sort((a, b) => {
-    const sa = a.homepageScore ?? 0;
-    const sb2 = b.homepageScore ?? 0;
-    if (sb2 !== sa) return sb2 - sa;
-    const da = a.changeDate ? Date.parse(a.changeDate) : 0;
-    const db = b.changeDate ? Date.parse(b.changeDate) : 0;
-    return db - da;
-  });
-
-  return items;
 }
 
 // Tygodnik feed — real bills only, ranked by `print_homepage_score` view.

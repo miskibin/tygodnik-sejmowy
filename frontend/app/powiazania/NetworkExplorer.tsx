@@ -114,7 +114,7 @@ export function NetworkExplorer({ data, stale = false }: { data: NetworkSnapshot
             {connections.map((c, i) => {
               const angle = i * Math.PI * 2 / connections.length - Math.PI / 2;
               return <button key={c.peer.mp_id} aria-pressed={focused?.peer.mp_id === c.peer.mp_id} aria-label={`Pokaż relację: ${selected.name} i ${c.peer.name}`} onClick={() => setPeerId(c.peer.mp_id)} className={`absolute z-10 flex w-36 -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-xl p-2 text-center transition-colors hover:bg-muted focus-visible:outline-2 ${focused?.peer.mp_id === c.peer.mp_id ? "bg-muted" : ""}`} style={{ left: `${50 + Math.cos(angle) * 34}%`, top: `${50 + Math.sin(angle) * 35}%` }}>
-                <Avatar node={c.peer} /><span className="mt-1 rounded bg-background/95 px-1 text-xs font-medium">{c.peer.name}</span><span className="mt-0.5 rounded bg-background/95 px-1 text-[11px] text-muted-foreground">{c.peer.current_club ?? "Klub nieznany"}</span>
+                <Avatar node={c.peer} /><span className="mt-1 rounded bg-background/95 px-1 text-xs font-medium">{c.peer.name}</span><span className="mt-0.5 rounded bg-background/95 px-1 text-[12px] text-muted-foreground">{c.peer.current_club ?? "Klub nieznany"}</span>
               </button>;
             })}
           </div>

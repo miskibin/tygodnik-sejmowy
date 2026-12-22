@@ -310,11 +310,6 @@ export const KLUB_TO_POLL_PARTY: Record<string, string> = {
   Razem: "Razem",
 };
 
-export function pollPartyForKlub(klubRef: string | null | undefined): string | null {
-  if (!klubRef) return null;
-  return KLUB_TO_POLL_PARTY[klubRef] ?? null;
-}
-
 function inWindow(iso: string, from?: string, to?: string): boolean {
   if (from && iso < from) return false;
   if (to && iso > to) return false;
@@ -340,21 +335,4 @@ export function getEventsForChart({
     if ((e.importance ?? 2) > maxImportance) return false;
     return inWindow(e.date, from, to);
   }).sort((a, b) => a.date.localeCompare(b.date));
-}
-
-// Convenience for MP-page charts. Pass the MP's klub ref; returns global
-// events plus events for that klub's poll party (if mapped).
-export function getEventsForMp({
-  klubRef,
-  from,
-  to,
-  maxImportance,
-}: {
-  klubRef: string | null | undefined;
-  from?: string;
-  to?: string;
-  maxImportance?: 1 | 2;
-}): TimelineEvent[] {
-  const partyCode = pollPartyForKlub(klubRef) ?? undefined;
-  return getEventsForChart({ partyCode, from, to, maxImportance });
 }

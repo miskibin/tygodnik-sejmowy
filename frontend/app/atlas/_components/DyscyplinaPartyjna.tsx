@@ -58,7 +58,7 @@ export function DyscyplinaPartyjna({ data }: { data: DisciplineRow[] }) {
                         style={{ width: `${pct}%`, background: color }}
                       />
                     </div>
-                    <div className="font-mono text-[10px] text-muted-foreground mt-1">
+                    <div className="font-mono text-[12px] text-muted-foreground mt-1">
                       ~{Math.round(d.totalMembersAvg)} posłów / głos. · {d.votings} głosowań
                     </div>
                   </div>
@@ -68,7 +68,7 @@ export function DyscyplinaPartyjna({ data }: { data: DisciplineRow[] }) {
                     <ClubLogo klub={d.klub} size={20} />
                     {klubLabel}
                   </div>
-                  <div className="grid grid-cols-2 gap-y-1.5 font-mono text-[11px]">
+                  <div className="grid grid-cols-2 gap-y-1.5 font-mono text-[12px]">
                     <span className="text-muted-foreground">lojalność średnia</span>
                     <span className="text-right text-foreground font-semibold">{pct.toFixed(1)}%</span>
                     <span className="text-muted-foreground">odstępstw</span>
@@ -92,18 +92,15 @@ export function DyscyplinaPartyjna({ data }: { data: DisciplineRow[] }) {
           className="min-w-0 text-[15px] leading-[1.7] text-secondary-foreground p-4 sm:p-5 border-t-[3px] sm:border-t-0 sm:border-l-[3px] border-destructive"
         >
           <p className="m-0 mb-3.5">
-            <strong className="text-foreground">{KLUB_LABELS[top.klub] ?? top.klub} najbardziej zdyscyplinowany</strong>
+            <strong className="text-foreground">{KLUB_LABELS[top.klub] ?? top.klub} głosuje najbardziej jednolicie</strong>
             {" "}— {(top.loyalty * 100).toFixed(1)}% głosów zgodnych. Tylko {top.dissents.toLocaleString("pl-PL")} odstępstw w {top.votings.toLocaleString("pl-PL")} głosowaniach.
           </p>
           <p className="m-0 mb-3.5">
-            <strong className="text-foreground">{KLUB_LABELS[bottom.klub] ?? bottom.klub} się sypie.</strong>
-            {" "}{(bottom.loyalty * 100).toFixed(1)}% lojalności — {bottom.dissents.toLocaleString("pl-PL")} głosów wbrew klubowi.
-            {bottom.klub === "Polska2050" && (
-              <> Konsekwencja odpływu posłów do Centrum (zob. wykres&nbsp;03).</>
-            )}
+            <strong className="text-foreground">{KLUB_LABELS[bottom.klub] ?? bottom.klub} ma najwięcej rozbieżnych głosów</strong>
+            : {(bottom.loyalty * 100).toFixed(1)}% zgodnych, {bottom.dissents.toLocaleString("pl-PL")} głosów innych niż większość klubu.
           </p>
           <p className="m-0 text-[13px] text-muted-foreground italic">
-            Liczymy „głos zgodny z klubem” jako głos w stronę większości klubu obecnej w danym głosowaniu (winner takes all spośród ZA/PRZECIW/WSTRZYM.). Próba: ≥ 5 członków klubu obecnych w głosowaniu.
+            Głos zgodny to taki sam jak głos większości klubu. Uwzględniamy głosowania, w których brało udział co najmniej 5 członków klubu.
           </p>
         </aside>
       </div>

@@ -1074,7 +1074,7 @@ function PhaseLegend() {
       {Object.values(PHASES).map((p) => (
         <span
           key={p.key}
-          className="inline-flex items-center gap-1.5 font-sans text-[11.5px] text-secondary-foreground"
+          className="inline-flex items-center gap-1.5 font-sans text-[12px] text-secondary-foreground"
         >
           <span
             aria-hidden
@@ -1158,7 +1158,7 @@ function BranchLine({ branch }: { branch: Branch }) {
 function SourcesLine({ items }: { items: string[] }) {
   return (
     <p
-      className="mt-4 pt-3 font-mono text-[11px] text-muted-foreground leading-snug"
+      className="mt-4 pt-3 font-mono text-[12px] text-muted-foreground leading-snug"
       style={{ borderTop: "1px dashed var(--border)" }}
     >
       <span

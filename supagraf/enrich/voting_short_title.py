@@ -21,6 +21,7 @@ from datetime import datetime, timedelta, timezone
 from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field
 
+from supagraf.enrich import current_model
 from supagraf.db import supabase
 from supagraf.enrich.audit import with_model_run
 from supagraf.enrich.llm import LLMBudgetError, call_structured
@@ -28,7 +29,7 @@ from supagraf.enrich.llm import LLMBudgetError, call_structured
 JOB_NAME = "voting_short_title"
 PROMPT_NAME = "voting_short_title"
 
-VOTING_LLM_MODEL = os.environ.get("SUPAGRAF_VOTING_LLM_MODEL", "deepseek-flash")
+VOTING_LLM_MODEL = current_model(os.environ.get("SUPAGRAF_VOTING_LLM_MODEL", "deepseek-flash"))
 MAX_SHORT_TITLE_CHARS = 120
 
 _PKT_PREFIX_RE = re.compile(r"^(?:Pkt\.?|Punkt)\s*\d+[.:]?\s*", re.IGNORECASE)

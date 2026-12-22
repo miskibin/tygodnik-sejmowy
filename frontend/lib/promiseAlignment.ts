@@ -35,15 +35,3 @@ export function computePromiseAlignment(
   if (billAdvances) return stance === "pro_bill" ? "aligned" : "opposed";
   return stance === "pro_bill" ? "opposed" : "aligned";
 }
-
-const ALIGNMENT_LABEL_PL: Record<PromiseAlignment, string> = {
-  aligned: "Zgodne z obietnicą",
-  opposed: "Niezgodne z obietnicą",
-  // Amendments / procedural / abstain — bill-level alignment can't be claimed.
-  neutral: "Bez wpływu na obietnicę",
-  absent:  "Nieobecny lub nie głosował",
-};
-
-export function alignmentAriaLabel(alignment: PromiseAlignment): string {
-  return ALIGNMENT_LABEL_PL[alignment];
-}

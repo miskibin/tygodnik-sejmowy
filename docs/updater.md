@@ -132,7 +132,7 @@ bodies the DB already has.
 
 ## LLM
 
-* Prints: `deepseek-v4-flash-vision-exp` (`SUPAGRAF_LLM_MODEL_VISION`) for
+* Prints: `deepseek-flash` (`SUPAGRAF_LLM_MODEL_VISION`) for
   every print, text in, JSON out, `thinking=off` (`SUPAGRAF_PRINT_THINKING=low`
   buys ~4k reasoning tokens per print, ≈3× the cost). Input budget is 240 000 chars head+tail
   (`SUPAGRAF_PRINT_MAX_INPUT_CHARS`) — the old 8 000-char cap dropped ~95 %
@@ -143,7 +143,7 @@ bodies the DB already has.
   coarse), transcribed to markdown by the vision model, cached in
   `pdf_extracts` under `deepseek-v4-flash-vision-exp-ocr-v1`. Tesseract+`pol`
   remains the fallback (`SUPAGRAF_VISION_OCR=0` disables vision OCR).
-* Statements: `deepseek-v4-flash`, `thinking=off`.
+* Statements: `deepseek-flash`, `thinking=off`.
 * DeepSeek facts encoded in `supagraf/enrich/llm.py`: thinking is on by
   default and silently ignores `temperature`, so requests carry
   `thinking.type=disabled` unless a mode is asked for; 429 is

@@ -1,6 +1,6 @@
 import "server-only";
 import { supabase } from "@/lib/supabase";
-import { isLegalBasis, lawUnitUrl, packUnits, validDate, type LawUnit } from "@/lib/law-types";
+import { actName, isLegalBasis, lawUnitUrl, packUnits, validDate, type LawUnit } from "@/lib/law-types";
 import { mentionedActs, knownLawNames, type LawLinks } from "@/lib/law-reader";
 
 export type LawSearchOptions = { query: string; date: string; root?: string; article?: string; version?: string; limit?: number; semantic?: boolean };
@@ -66,16 +66,43 @@ async function queryVector(query: string): Promise<{ index: string; vector: numb
   return { index: data.id, vector };
 }
 
-export async function getLawRoots(page = 1, title = "") {
-  let listing = supabase().from("law_roots").select("*,acts!inner(title,status,entry_into_force)", { count: "exact" });
-  if (title) listing = listing.ilike("acts.title", `%${title.replace(/[%_]/g, "")}%`);
-  const [roots, future] = await Promise.all([
-    listing.order("eli_id").range((page - 1) * 20, page * 20 - 1),
-    supabase().from("acts").select("eli_id,title,entry_into_force").gt("entry_into_force", validDate()).order("entry_into_force").limit(30),
+export type LawAct = { eli_id: string; title: string; date: string | null; in_force: boolean };
+type ActRow = { eli_id: string; acts: { title: string; promulgation_date: string | null; in_force: string | null } };
+const toAct = (row: ActRow): LawAct => ({ eli_id: row.eli_id, title: row.acts.title, date: row.acts.promulgation_date, in_force: row.acts.in_force === "IN_FORCE" });
+const HAS_CONSOLIDATED_TEXT = "akt posiada tekst jednolity";
+export const LAW_PAGE = 25;
+
+const actListing = () => supabase().from("law_roots").select("eli_id,acts!inner(title,promulgation_date,in_force,status)", { count: "exact" });
+
+/** Acts whose name contains every word; inflected endings are ignored. */
+export async function findActs(query: string, limit = 12): Promise<LawAct[]> {
+  const words = query.split(/\s+/).map(w => w.replace(/[%_\\,()]/g, "")).filter(w => w.length > 2);
+  if (words.length === 0) return [];
+  let listing = actListing();
+  for (const word of words) listing = listing.ilike("acts.title", `%${word.slice(0, Math.max(3, word.length - 2))}%`);
+  const { data, error } = await listing.order("acts(promulgation_date)", { ascending: false }).limit(200);
+  if (error) throw error;
+  // A reader asking for "kodeks pracy" wants the code, not the 60 acts amending it.
+  const rank = (row: ActRow & { acts: { status?: string } }) => (row.acts.in_force === "IN_FORCE" ? 0 : 4)
+    + (/zmian|zmieniając|przepisy wprowadzające/i.test(row.acts.title) ? 2 : 0) + (row.acts.status === HAS_CONSOLIDATED_TEXT ? 0 : 1);
+  return ((data ?? []) as unknown as ActRow[]).sort((a, b) => rank(a) - rank(b) || a.acts.title.length - b.acts.title.length).slice(0, limit).map(toAct);
+}
+
+export async function getLawOverview(page: number) {
+  const [codes, recent, future] = await Promise.all([
+    actListing().eq("acts.in_force", "IN_FORCE").eq("acts.status", HAS_CONSOLIDATED_TEXT).ilike("acts.title", "%kodeks%")
+      .not("acts.title", "ilike", "%zmian%").not("acts.title", "ilike", "%zmieniając%").not("acts.title", "ilike", "%przepisy wprowadzające%").limit(40),
+    actListing().order("acts(promulgation_date)", { ascending: false, nullsFirst: false }).order("eli_id").range((page - 1) * LAW_PAGE, page * LAW_PAGE - 1),
+    supabase().from("acts").select("eli_id,title,entry_into_force").eq("type", "Ustawa").gt("entry_into_force", validDate()).order("entry_into_force").limit(12),
   ]);
-  if (roots.error) throw roots.error;
+  if (codes.error) throw codes.error;
+  if (recent.error && recent.error.code !== "PGRST103") throw recent.error;
   if (future.error) throw future.error;
-  return { roots: roots.data ?? [], total: roots.count ?? 0, future: future.data ?? [] };
+  return {
+    codes: ((codes.data ?? []) as unknown as ActRow[]).map(toAct).sort((a, b) => actName(a.title).localeCompare(actName(b.title), "pl")),
+    recent: ((recent.data ?? []) as unknown as ActRow[]).map(toAct), pages: Math.ceil((recent.count ?? 0) / LAW_PAGE),
+    future: (future.data ?? []) as { eli_id: string; title: string; entry_into_force: string }[],
+  };
 }
 
 export async function getLawDocument(root: string, version?: string) {

@@ -89,7 +89,7 @@ function ReportIssueButton({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-foreground transition-colors font-medium"
+      className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground transition-colors font-medium"
     >
       <Flag size={12} strokeWidth={1.6} aria-hidden />
       Zgłoś niespójność
@@ -182,7 +182,7 @@ function KpiTile({
         : "var(--foreground)";
   return (
     <div className="py-4 px-4 border border-border" style={{ background: "var(--muted)" }}>
-      <div className="font-sans text-[11px] text-muted-foreground mb-1.5 font-medium">
+      <div className="font-sans text-[13px] text-muted-foreground mb-1.5 font-medium">
         {label}
       </div>
       <div
@@ -191,7 +191,7 @@ function KpiTile({
       >
         {value}
       </div>
-      <div className="font-mono text-[10.5px] text-muted-foreground tracking-wide leading-snug break-words">
+      <div className="tabular-nums text-[13px] text-muted-foreground tracking-wide leading-snug break-words">
         {sub}
       </div>
     </div>
@@ -279,11 +279,11 @@ function CategoryRow({
         </span>
         {/* Mobile-only stacked amount + share on the right of the name row */}
         <div className="sm:hidden flex flex-col items-end shrink-0 leading-tight">
-          <span className="font-mono tabular-nums text-[13px] whitespace-nowrap">
+          <span className="tabular-nums text-[13px] whitespace-nowrap">
             {fmtPLN(amount, { precise })}
           </span>
           {sharePct != null && (
-            <span className="font-mono tabular-nums text-[10.5px] text-muted-foreground whitespace-nowrap mt-0.5">
+            <span className="tabular-nums text-[13px] text-muted-foreground whitespace-nowrap mt-0.5">
               {fmtPct(sharePct)}
             </span>
           )}
@@ -308,7 +308,7 @@ function CategoryRow({
           <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             {deviationPct != null && (
               <span
-                className="text-[11px] whitespace-nowrap font-medium"
+                className="text-[13px] whitespace-nowrap font-medium"
                 style={{
                   color:
                     deviationPct > 0 ? "var(--destructive)" : "var(--success)",
@@ -323,7 +323,7 @@ function CategoryRow({
               </span>
             )}
             {notes && (
-              <span className="font-sans text-[10.5px] text-muted-foreground leading-snug break-words">
+              <span className="font-sans text-[13px] text-muted-foreground leading-snug break-words">
                 {notes}
               </span>
             )}
@@ -333,10 +333,10 @@ function CategoryRow({
 
       {/* Desktop-only amount + share columns. Hidden on mobile because the
           values are already tucked into the icon-name row above. */}
-      <div className="hidden sm:block font-mono tabular-nums text-[13px] sm:text-[14px] text-right whitespace-nowrap">
+      <div className="hidden sm:block tabular-nums text-[13px] sm:text-[14px] text-right whitespace-nowrap">
         {fmtPLN(amount, { precise })}
       </div>
-      <div className="hidden sm:block font-mono tabular-nums text-[11px] sm:text-[12px] text-muted-foreground text-right whitespace-nowrap w-[3rem] sm:w-[3.5rem]">
+      <div className="hidden sm:block tabular-nums text-[13px] sm:text-[13px] text-muted-foreground text-right whitespace-nowrap w-[3rem] sm:w-[3.5rem]">
         {sharePct != null ? fmtPct(sharePct) : "—"}
       </div>
     </div>
@@ -358,12 +358,11 @@ export function Tab5OfficeExpensesPanel({
     return (
       <div className="py-12 max-w-[640px]">
         <p className="text-muted-foreground text-center">
-          Sprawozdanie z wydatków biura poselskiego jeszcze nieprzetworzone.
+          Nie mamy jeszcze sprawozdania z wydatków tego biura.
         </p>
-        <p className="font-sans text-[12px] text-muted-foreground text-center mt-3 leading-snug">
+        <p className="font-sans text-[13px] text-muted-foreground text-center mt-3 leading-snug">
           Sprawozdania roczne 460 posłów publikuje Kancelaria Sejmu po zatwierdzeniu
-          przez Prezydium Sejmu i Komisję Regulaminową. Dodajemy je iteracyjnie do bazy
-          tygodnika.
+          przez Prezydium Sejmu i Komisję Regulaminową. Dodajemy je stopniowo.
         </p>
       </div>
     );
@@ -387,7 +386,7 @@ export function Tab5OfficeExpensesPanel({
             <p className="text-[14px] sm:text-[15px] leading-relaxed text-foreground m-0 mb-3">
               Sprawozdanie wymaga weryfikacji.
             </p>
-            <p className="font-sans text-[12px] text-muted-foreground leading-snug m-0 mb-4">
+            <p className="font-sans text-[13px] text-muted-foreground leading-snug m-0 mb-4">
               Maszynowy odczyt PDF zwrócił dane, które nie zgadzają się z kwotą &bdquo;Razem&rdquo;
               z formularza — najczęściej dotyczy to ręcznie wypełnianych pozycji
               w&nbsp;sekcji &bdquo;Inne wydatki&rdquo;, których parser pominął. Zamiast
@@ -398,7 +397,7 @@ export function Tab5OfficeExpensesPanel({
                 href={report.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-[11px] text-foreground border border-border px-3 py-2 hover:bg-muted/40 transition-colors font-medium"
+                className="inline-flex items-center gap-1.5 text-[13px] text-foreground border border-border px-3 py-2 hover:bg-muted/40 transition-colors font-medium"
               >
                 Otwórz sprawozdanie (PDF, Sejm) →
               </a>
@@ -412,7 +411,7 @@ export function Tab5OfficeExpensesPanel({
             </div>
           </div>
         </div>
-        <p className="font-sans text-[11px] text-muted-foreground leading-snug mt-3">
+        <p className="font-sans text-[13px] text-muted-foreground leading-snug mt-3">
           Sprawozdania publikujemy stopniowo — w miarę jak Prezydium Sejmu zatwierdza
           kolejne i poprawiamy odczyt skanów ręcznie wypełnianych pól.
         </p>
@@ -523,7 +522,7 @@ export function Tab5OfficeExpensesPanel({
 
       {/* Data quality disclosure when PDF-reported numbers disagree with our sum */}
       {reportedSpent != null && !spentMatchesSum && (
-        <div className="mb-4 p-3 border-l-2 border-warning bg-warning/5 font-sans text-[11.5px] text-muted-foreground leading-snug">
+        <div className="mb-4 p-3 border-l-2 border-warning bg-warning/5 font-sans text-[13px] text-muted-foreground leading-snug">
           <strong className="text-foreground">Uwaga.</strong> Suma 23 kategorii poniżej
           ({fmtPLN(itemsSum, { precise: hasFraction })}) różni się od kwoty
           &bdquo;wydatkowano&rdquo; zadeklarowanej w PDF ({fmtPLN(reportedSpent, { precise: hasFraction })}).
@@ -559,15 +558,15 @@ export function Tab5OfficeExpensesPanel({
               "minmax(0, 1.6fr) minmax(0, 1.4fr) auto auto",
           }}
         >
-          <div className="text-[11px] text-muted-foreground font-medium">
+          <div className="text-[13px] text-muted-foreground font-medium">
             Kategoria wydatku
           </div>
           <div className="hidden sm:block" aria-hidden />
-          <div className="text-[11px] text-muted-foreground text-right whitespace-nowrap font-medium">
+          <div className="text-[13px] text-muted-foreground text-right whitespace-nowrap font-medium">
             <span className="sm:hidden">Kwota / udział</span>
             <span className="hidden sm:inline">Kwota</span>
           </div>
-          <div className="hidden sm:block text-[11px] text-muted-foreground text-right whitespace-nowrap w-[3rem] sm:w-[3.5rem] font-medium">
+          <div className="hidden sm:block text-[13px] text-muted-foreground text-right whitespace-nowrap w-[3rem] sm:w-[3.5rem] font-medium">
             Udział
           </div>
         </div>
@@ -597,11 +596,11 @@ export function Tab5OfficeExpensesPanel({
         {/* Zero-amount categories — collapsed, no JS */}
         {zeroItems.length > 0 && (
           <details className="border-t border-border">
-            <summary className="cursor-pointer list-none px-3 sm:px-4 py-3 font-sans text-[12px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
-              <span className="text-[11px] font-medium">
+            <summary className="cursor-pointer list-none px-3 sm:px-4 py-3 font-sans text-[13px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2">
+              <span className="text-[13px] font-medium">
                 Pokaż {zeroItems.length} kategorii bez wydatków
               </span>
-              <span className="text-[10px] opacity-50" aria-hidden>▾</span>
+              <span className="text-[13px] opacity-50" aria-hidden>▾</span>
             </summary>
             {zeroItems
               .sort((a, b) => a.categoryCode - b.categoryCode)
@@ -624,7 +623,7 @@ export function Tab5OfficeExpensesPanel({
         )}
       </div>
 
-      <p className="font-sans text-[11px] text-muted-foreground leading-snug mt-3 mb-4">
+      <p className="font-sans text-[13px] text-muted-foreground leading-snug mt-3 mb-4">
         Dane ze sprawozdania zatwierdzonego przez Prezydium Sejmu (Załącznik nr 1
         do zarz. nr 2 Marsz. Sejmu z 31 III 2017 r.).{" "}
         {hasFraction
@@ -634,7 +633,7 @@ export function Tab5OfficeExpensesPanel({
       </p>
 
       {/* Footer: provenance */}
-      <div className="border-t border-border pt-3 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between font-sans text-[11px] text-muted-foreground">
+      <div className="border-t border-border pt-3 flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between font-sans text-[13px] text-muted-foreground">
         <div>
           {report.publishedAt && (
             <>
@@ -655,7 +654,7 @@ export function Tab5OfficeExpensesPanel({
             href={report.sourceUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] underline underline-offset-2 hover:text-foreground font-medium"
+            className="text-[13px] underline underline-offset-2 hover:text-foreground font-medium"
           >
             Sprawozdanie (PDF, Sejm) →
           </a>

@@ -1,0 +1,52 @@
+.back { display:inline-flex; min-height:36px; align-items:center; font-size:14px; color:var(--secondary-foreground); }
+.back:hover { text-decoration:underline; text-underline-offset:4px; }
+.head { margin-top:10px; }
+.head h1 { margin-top:12px; max-width:22em; text-wrap:balance; overflow-wrap:anywhere; }
+.question { margin-top:14px; font-size:16px; line-height:1.6; color:var(--secondary-foreground); max-width:68ch; overflow-wrap:anywhere; }
+.result { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:48px; align-items:center; margin-top:28px; padding:26px 0; border-block:1px solid var(--border); }
+.counts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 20px; margin:0; }
+.counts div { display:flex; flex-direction:column-reverse; }
+.counts dd { margin:0; font-size:34px; font-weight:600; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+.counts dt { display:flex; align-items:center; gap:8px; margin-top:4px; font-size:14px; color:var(--secondary-foreground); }
+.counts i, .votes i { width:9px; height:9px; border-radius:50%; flex-shrink:0; background:var(--border); }
+.counts i[data-vote=YES], .votes i[data-vote=YES], .clubs i[data-vote=YES] { background:var(--vote-yes); }
+.counts i[data-vote=NO], .votes i[data-vote=NO], .clubs i[data-vote=NO] { background:var(--vote-no); }
+.counts i[data-vote=ABSTAIN], .votes i[data-vote=ABSTAIN], .clubs i[data-vote=ABSTAIN] { background:var(--vote-abstain); }
+.threshold { margin-top:20px; font-size:14px; line-height:1.6; color:var(--secondary-foreground); }
+.options { list-style:none; margin:26px 0 0; padding:0; max-width:640px; }
+.options li { display:flex; justify-content:space-between; gap:20px; padding:13px 0; border-bottom:1px solid var(--border); font-size:16px; }
+.text { margin-top:14px; font-size:16px; line-height:1.7; color:var(--secondary-foreground); max-width:70ch; }
+.text > * + * { margin-top:12px; }
+.text a, .links a { color:var(--foreground); text-decoration:underline; text-underline-offset:4px; }
+.clubs { width:100%; margin-top:4px; border-collapse:collapse; font-size:15px; font-variant-numeric:tabular-nums; }
+.clubs th { padding:10px 8px 10px 0; font-size:13px; font-weight:400; text-align:right; color:var(--muted-foreground); }
+.clubs th:first-child, .clubs td:first-child { text-align:left; }
+.clubs td { padding:12px 8px 12px 0; text-align:right; border-top:1px solid var(--border); }
+.clubs td:first-child > span { display:flex; align-items:center; gap:10px; }
+.clubs td:first-child img { flex-shrink:0; }
+.clubs .bar { width:34%; padding-inline:20px; }
+.clubs .bar div { display:flex; height:10px; border-radius:3px; overflow:hidden; background:var(--border); }
+.clubs .bar i { display:block; height:100%; }
+.votes { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:40px; }
+.votes li { border-bottom:1px solid var(--border); }
+.votes a { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:14px; min-height:52px; padding:8px 0; font-size:15px; }
+.votes a:hover strong { text-decoration:underline; text-underline-offset:4px; }
+.votes strong { font-weight:550; }
+.votes small { margin-left:8px; font-size:13px; color:var(--muted-foreground); }
+.votes a > span:last-child { display:inline-flex; align-items:center; gap:8px; font-size:14px; color:var(--secondary-foreground); }
+.rosterTools { display:flex; flex-wrap:wrap; gap:10px; margin:18px 0 6px; }
+.rosterTools input, .rosterTools select { height:44px; padding:0 12px; font-size:16px; color:var(--foreground); background:var(--background); border:1px solid var(--input); border-radius:6px; }
+.rosterTools select { max-width:100%; }
+.rosterTools input { flex:1 1 240px; min-width:0; }
+.showAll { margin-top:18px; min-height:44px; padding:0 18px; font-size:14px; border:1px solid var(--input); border-radius:6px; cursor:pointer; }
+.showAll:hover { background:var(--muted); }
+.note { padding:16px 0; font-size:14px; color:var(--muted-foreground); }
+.links { display:flex; flex-wrap:wrap; gap:8px 24px; margin-top:44px; padding-top:20px; border-top:1px solid var(--border); font-size:14px; }
+@media(max-width:760px) {
+  .result { grid-template-columns:minmax(0,1fr); gap:28px; }
+  .votes { grid-template-columns:minmax(0,1fr); }
+  .clubs .bar { display:none; }
+  .clubs { font-size:14px; }
+  .clubs th, .clubs td { padding-right:5px; }
+  .clubs th { font-size:12px; }
+}

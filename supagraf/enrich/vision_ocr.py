@@ -29,11 +29,12 @@ from pathlib import Path
 
 from loguru import logger
 
+from supagraf.enrich import current_model
 from supagraf.enrich import DEFAULT_LLM_BACKEND, LLM_MODELS
 from supagraf.enrich.pdf_worker import pdf_task
 from supagraf.enrich.llm import LLMHTTPError, LLMResponseError, call_vision_text
 
-VISION_OCR_MODEL = os.environ.get("SUPAGRAF_VISION_OCR_MODEL", LLM_MODELS["vision"])
+VISION_OCR_MODEL = current_model(os.environ.get("SUPAGRAF_VISION_OCR_MODEL", LLM_MODELS["vision"]))
 VISION_OCR_MODEL_VERSION = f"{VISION_OCR_MODEL}-ocr-v1"
 VISION_OCR_ENABLED = os.environ.get("SUPAGRAF_VISION_OCR", "1") not in ("0", "false", "")
 VISION_DPI = int(os.environ.get("SUPAGRAF_VISION_DPI", "200"))

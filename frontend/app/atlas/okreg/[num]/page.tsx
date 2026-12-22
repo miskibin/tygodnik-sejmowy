@@ -117,13 +117,13 @@ export default async function OkregPage({ params }: { params: Promise<{ num: str
                 >
                   {m.first_name} {m.last_name}
                 </Link>
-                <span className="font-mono text-[10px] text-muted-foreground">#{m.mp_id}</span>
+                <span className="font-mono text-[12px] text-muted-foreground">#{m.mp_id}</span>
               </li>
             ))}
           </ul>
         )}
 
-        <p className="mt-10 font-mono text-[10px] text-muted-foreground tracking-wider leading-relaxed">
+        <p className="mt-10 font-mono text-[12px] text-muted-foreground tracking-wider leading-relaxed">
           Dane z district_klub_stats (mig 0053) + mps (X kadencja).
         </p>
       </div>

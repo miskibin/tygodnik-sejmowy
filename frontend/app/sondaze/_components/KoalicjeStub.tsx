@@ -125,7 +125,7 @@ export function KoalicjeStub({
                   {s.name}
                 </h3>
                 {s.viable && (
-                  <span className="text-[11px] text-success font-semibold shrink-0">
+                  <span className="text-[12px] text-success font-semibold shrink-0">
                     ● ma większość
                   </span>
                 )}
@@ -143,7 +143,7 @@ export function KoalicjeStub({
                           ? `Pod progiem ${SEJM_THRESHOLD_PCT}%${m.pct != null ? ` (${m.pct.toFixed(1)}%)` : ""} — 0 mandatów`
                           : undefined
                       }
-                      className={`inline-flex items-center gap-1.5 px-2 py-1 font-mono text-[10.5px] ${
+                      className={`inline-flex items-center gap-1.5 px-2 py-1 font-mono text-[12px] ${
                         dim ? "opacity-55" : ""
                       }`}
                       style={{ background: "var(--muted)", border: "1px solid var(--border)" }}
@@ -169,7 +169,7 @@ export function KoalicjeStub({
                       </span>
                       <span className="text-muted-foreground tabular-nums">{m.seats}</span>
                       {!m.qualified && (
-                        <span className="text-muted-foreground text-[9.5px] italic">
+                        <span className="text-muted-foreground text-[12px] italic">
                           (poniżej progu{m.pct != null && m.pct > 0 ? ` · ${m.pct.toFixed(1)}%` : ""})
                         </span>
                       )}
@@ -216,7 +216,7 @@ export function KoalicjeStub({
               </div>
 
               {s.cohesion ? (
-                <div className="mt-3 flex items-baseline gap-2 text-[11px] text-muted-foreground font-medium">
+                <div className="mt-3 flex items-baseline gap-2 text-[12px] text-muted-foreground font-medium">
                   <span>Spójność głosowań</span>
                   <span
                     className="tabular-nums font-semibold"
@@ -229,9 +229,9 @@ export function KoalicjeStub({
                   </span>
                 </div>
               ) : (
-                <div className="mt-3 text-[11px] text-muted-foreground font-medium">
+                <div className="mt-3 text-[12px] text-muted-foreground font-medium">
                   {agreementAvailable
-                    ? "Spójność głosowań — n/d (jeden klub lub partie spoza Sejmu)"
+                    ? "Spójność głosowań — nie dotyczy (jeden klub albo partie spoza Sejmu)"
                     : "Spójność głosowań — dane niedostępne"}
                 </div>
               )}
@@ -245,10 +245,8 @@ export function KoalicjeStub({
       </div>
 
       <p className="mt-6 text-[13px] text-muted-foreground leading-[1.55] max-w-[760px]">
-        Bloki to redakcyjne definicje. „Spójność głosowań” liczona z{" "}
-        <code className="not-italic font-mono text-[12px]">klub_pair_agreement_mv</code> — odsetek głosowań, w których
-        większość obu klubów zagłosowała tak samo, uśredniony po wszystkich parach klubów w bloku (kadencja {term}).
-        Mówi, jak często deklarowany sojusz faktycznie chodzi w jednym szyku — nie czy jest politycznie realny.
+        Zestawy partii wybrała redakcja. „Spójność głosowań” mówi, w jakiej części głosowań większość obu klubów
+        zagłosowała tak samo. Nie przesądza, czy taka koalicja jest politycznie możliwa.
       </p>
     </section>
   );

@@ -70,7 +70,7 @@ export function OCzymMowiSejm({ data }: { data: TopicTrend }) {
     <section className="min-w-0">
       <SectionHead
         title="Tematy projektów ustaw"
-        sub={`Top tematy projektów ustaw w czasie. Próba: ${totalPrints.toLocaleString("pl-PL")} druków z ${data.buckets.length} kwartałów (X kadencja).`}
+        sub={`Czego dotyczyło ${totalPrints.toLocaleString("pl-PL")} projektów z kolejnych kwartałów tej kadencji.`}
       />
       <div
         className="border border-border p-3 sm:p-6 relative min-w-0 overflow-x-auto"
@@ -164,14 +164,14 @@ export function OCzymMowiSejm({ data }: { data: TopicTrend }) {
             aria-live="polite"
             className="static mt-3 sm:absolute sm:mt-0 sm:top-3 sm:right-6 sm:left-auto bg-background border border-rule p-3 font-sans text-[12px] w-full sm:min-w-[200px] sm:max-w-[min(100%,280px)] shadow-md z-10"
           >
-            <div className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+            <div className="text-[12px] text-muted-foreground mb-1.5 font-medium">
               {hover.bucket.replace("-", " ")}
             </div>
             <div className="text-[16px] text-foreground leading-tight mb-2 inline-flex items-center gap-2">
               <span className="inline-block w-3 h-3 rounded-sm" style={{ background: TOPIC_COLOR[hover.topic] }} />
               {TOPIC_LABEL[hover.topic]}
             </div>
-            <div className="grid grid-cols-2 gap-y-1 font-mono text-[11px]">
+            <div className="grid grid-cols-2 gap-y-1 font-mono text-[12px]">
               <span className="text-muted-foreground">udział</span>
               <span className="text-right text-foreground font-semibold">{Math.round(hover.share * 100)}%</span>
               <span className="text-muted-foreground">druków</span>
@@ -179,7 +179,7 @@ export function OCzymMowiSejm({ data }: { data: TopicTrend }) {
             </div>
             <a
               href={`/szukaj?scope=print&q=${encodeURIComponent(TOPIC_LABEL[hover.topic])}`}
-              className="block mt-2.5 pt-2 border-t border-dotted border-border font-sans text-[11px] text-foreground underline decoration-dotted underline-offset-4"
+              className="block mt-2.5 pt-2 border-t border-dotted border-border font-sans text-[12px] text-foreground underline decoration-dotted underline-offset-4"
             >
               ↗ druki o tym temacie
             </a>

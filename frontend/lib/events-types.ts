@@ -4,11 +4,10 @@
 // No "server-only" import — this file may run in the client bundle.
 
 import type { TopicId } from "@/lib/topics";
-import type { PersonaId } from "@/lib/personas";
-import type { BriefItem } from "@/lib/db/prints";
+
+
 import type { MotionPolarity } from "@/lib/promiseAlignment";
-import { dbTagsToPersonas } from "@/lib/personas";
-import { dbTagsToTopics } from "@/lib/topics";
+
 
 // Event type discriminator. Mirrors event_type values in
 // weekly_events_v (supabase/migrations/0062_weekly_event_views.sql).
@@ -143,20 +142,6 @@ export type EliInforceEventPayload = {
   keywords: string[] | null;
 };
 
-// Citizen-facing categories: which act_kinds count as "new law" vs
-// "republications/updates". Filter in BriefList for citizen review #13.
-export const ACT_KIND_NEW_LAW: ReadonlySet<ActKind> = new Set([
-  "ustawa_nowa",
-  "nowelizacja",
-]);
-export const ACT_KIND_REPUBLICATION: ReadonlySet<ActKind> = new Set([
-  "tekst_jednolity",
-  "obwieszczenie",
-  "rozporzadzenie",
-  "uchwala_sejmu",
-  "inne",
-]);
-
 export type LateInterpellationAuthor = {
   mp_id: number;
   first_last_name: string | null;
@@ -227,15 +212,6 @@ export type WeeklyEvent =
   | (EventCommon & { eventType: "late_interpellation"; payload: LateInterpellationEventPayload })
   | (EventCommon & { eventType: "viral_quote"; payload: ViralQuoteEventPayload });
 
-// Per-event-type caps. Section sizes target a Tygodnik scan in <60 seconds.
-export const SECTION_LIMITS: Record<EventType, number> = {
-  print: 30,
-  vote: 5,
-  eli_inforce: 8,
-  late_interpellation: 10,
-  viral_quote: 5,
-};
-
 export type SittingInfo = {
   term: number;
   sittingNum: number;
@@ -264,68 +240,4 @@ const TOPIC_ALLOWED = new Set<string>([
 export function topicsFromDb(raw: string[] | null | undefined): TopicId[] {
   if (!raw) return [];
   return raw.filter((t) => TOPIC_ALLOWED.has(t)) as TopicId[];
-}
-
-export function partitionEvents(events: WeeklyEvent[]): {
-  prints: Array<Extract<WeeklyEvent, { eventType: "print" }>>;
-  votes: Array<Extract<WeeklyEvent, { eventType: "vote" }>>;
-  eliInforce: Array<Extract<WeeklyEvent, { eventType: "eli_inforce" }>>;
-  lateInterpellations: Array<Extract<WeeklyEvent, { eventType: "late_interpellation" }>>;
-  viralQuotes: Array<Extract<WeeklyEvent, { eventType: "viral_quote" }>>;
-} {
-  return {
-    prints: events.filter((e): e is Extract<WeeklyEvent, { eventType: "print" }> => e.eventType === "print"),
-    votes: events.filter((e): e is Extract<WeeklyEvent, { eventType: "vote" }> => e.eventType === "vote"),
-    eliInforce: events.filter((e): e is Extract<WeeklyEvent, { eventType: "eli_inforce" }> => e.eventType === "eli_inforce"),
-    lateInterpellations: events.filter((e): e is Extract<WeeklyEvent, { eventType: "late_interpellation" }> => e.eventType === "late_interpellation"),
-    viralQuotes: events.filter((e): e is Extract<WeeklyEvent, { eventType: "viral_quote" }> => e.eventType === "viral_quote"),
-  };
-}
-
-export function printEventToBriefItem(
-  ev: Extract<WeeklyEvent, { eventType: "print" }>,
-): BriefItem {
-  const p = ev.payload;
-  return {
-    id: p.print_id,
-    term: ev.term,
-    number: p.number,
-    shortTitle: p.short_title ?? "",
-    title: p.title ?? "",
-    changeDate: p.change_date ?? null,
-    impactPunch: p.impact_punch ?? "",
-    summaryPlain: p.summary_plain ?? null,
-    citizenAction: p.citizen_action ?? null,
-    affectedGroups: (p.affected_groups ?? []).map((g) => ({
-      tag: g.tag,
-      severity: g.severity,
-      estPopulation: g.est_population ?? null,
-      sourceYear: null,
-      sourceNote: null,
-    })),
-    personas: dbTagsToPersonas(p.persona_tags ?? null) as PersonaId[],
-    topics: dbTagsToTopics(p.topic_tags ?? null),
-    documentCategory: (p.document_category ?? null) as BriefItem["documentCategory"],
-    isProcedural: false,
-    isMetaDocument: false,
-    homepageScore: ev.impactScore,
-    stance: p.stance ?? null,
-    stanceConfidence: p.stance_confidence ?? null,
-    sponsorAuthority: (p.sponsor_authority ?? null) as BriefItem["sponsorAuthority"],
-    currentStageType: p.current_stage_type ?? null,
-    processPassed: p.process_passed ?? null,
-    voting: null,
-    topQuote: p.top_quote
-      ? {
-          statementId: p.top_quote.statement_id,
-          mpId: p.top_quote.mp_id,
-          speakerName: p.top_quote.speaker_name,
-          function: p.top_quote.function,
-          text: p.top_quote.viral_quote,
-          viralScore: p.top_quote.viral_score,
-          photoUrl: p.top_quote.photo_url ?? null,
-          klub: p.top_quote.klub ?? null,
-        }
-      : null,
-  };
 }

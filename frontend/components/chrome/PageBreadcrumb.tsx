@@ -54,7 +54,7 @@ export function PageBreadcrumb({ items, subtitle, className }: PageBreadcrumbPro
         </BreadcrumbList>
       </Breadcrumb>
       {subtitle && (
-        <p className="font-mono text-[11px] text-muted-foreground tracking-wide mt-2">
+        <p className="font-mono text-[12px] text-muted-foreground tracking-wide mt-2">
           {subtitle}
         </p>
       )}

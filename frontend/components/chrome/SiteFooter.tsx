@@ -28,14 +28,8 @@ function relativeLabel(d: Date): string {
 
 // Global site footer mounted in app/layout.tsx beneath ChromeSlot. Mostly
 // server-rendered; Patronite CTA uses a tiny client link for one GA event.
-// credit and copyright — bespoke footers on /manifest and /alerty are kept
-// only when they carry page-specific CTAs.
 
-const SITEMAP = [
-  ...PRIMARY_NAV,
-  ...SECONDARY_NAV,
-  { href: "/jak-powstaje-ustawa", label: "Jak powstaje ustawa" },
-] as const;
+const SITEMAP = [...PRIMARY_NAV, ...SECONDARY_NAV];
 
 export async function SiteFooter() {
   const lastUpdate = await getLastDataUpdate();
@@ -53,7 +47,7 @@ export async function SiteFooter() {
             </span>
           </Link>
           {lastUpdate && (
-            <div className="mt-4 flex items-center gap-2 text-[11px] text-muted-foreground font-medium">
+            <div className="mt-4 flex items-center gap-2 text-[12px] text-muted-foreground font-medium">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-destructive/70" aria-hidden />
               <span>Aktualizacja danych</span>
               <span className="text-secondary-foreground" title={PL_DATE.format(lastUpdate)}>
@@ -65,7 +59,7 @@ export async function SiteFooter() {
 
         {/* Sitemap */}
         <nav aria-label="Stopka" className="font-sans text-[13px]">
-          <div className="text-[11px] text-muted-foreground mb-3 font-medium">
+          <div className="text-[12px] text-muted-foreground mb-3 font-medium">
             Działy
           </div>
           <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 m-0 p-0 list-none">
@@ -83,7 +77,7 @@ export async function SiteFooter() {
         </nav>
 
         {/* Links */}
-        <div className="font-mono text-[11px] text-muted-foreground tracking-wide leading-[1.65]">
+        <div className="text-[13px] text-muted-foreground leading-[1.65]">
           <div className="text-muted-foreground mb-3 font-medium">
             Linki
           </div>

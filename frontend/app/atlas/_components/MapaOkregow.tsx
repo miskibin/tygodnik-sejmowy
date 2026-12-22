@@ -109,14 +109,14 @@ export function MapaOkregow({ data }: { data: MapData }) {
     <section className="min-w-0">
       <SectionHead
         title="Mapa Polski po okręgach"
-        sub="41 okręgów wyborczych do Sejmu RP. Najedź lub kliknij okręg — szczegóły po prawej."
+        sub="Wybierz okręg, żeby zobaczyć jego posłów i ich obecność na głosowaniach."
         isMock={data.isMock}
       />
 
       {data.districts.some(d => d.klub == null || d.turnout == null) && <p className="mb-4 text-sm text-muted-foreground">Część statystyk jest niedostępna. Okręgi bez danych dla wybranego widoku oznaczamy neutralnym kolorem.</p>}
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-3 mb-4 sm:mb-5 font-sans text-[12px] items-stretch sm:items-center min-w-0">
-        <span className="text-muted-foreground text-[11px] shrink-0 font-medium">Widok</span>
+        <span className="text-muted-foreground text-[12px] shrink-0 font-medium">Widok</span>
         <div className="min-w-0 w-full max-w-full overflow-x-auto pb-0.5 -mx-1 px-1 sm:mx-0 sm:px-0 sm:overflow-visible">
         <ToggleGroup
           type="single"
@@ -289,7 +289,7 @@ export function MapaOkregow({ data }: { data: MapData }) {
         <aside className="min-w-0 font-sans text-[13px]">
           {sel ? (
             <div className="border border-rule p-4 bg-background">
-              <div className="text-[11px] text-muted-foreground mb-1.5 font-medium">
+              <div className="text-[12px] text-muted-foreground mb-1.5 font-medium">
                 okręg {String(sel.id).padStart(2, "0")}
               </div>
               <div className="text-[24px] font-medium text-foreground leading-tight mb-3">
@@ -316,7 +316,7 @@ export function MapaOkregow({ data }: { data: MapData }) {
                   </>
                 )}
               </dl>
-              <div className="mt-4 text-[11px] text-muted-foreground font-medium">
+              <div className="mt-4 text-[12px] text-muted-foreground font-medium">
                 Kliknij okręg → pełne dossier
               </div>
             </div>
@@ -325,7 +325,7 @@ export function MapaOkregow({ data }: { data: MapData }) {
               Najedź na okręg, aby zobaczyć posłów i statystyki. Kliknij — pełne dossier.
             </div>
           )}
-          <div className="mt-4 font-mono text-[10px] text-muted-foreground leading-relaxed tracking-wide">
+          <div className="mt-4 font-mono text-[12px] text-muted-foreground leading-relaxed tracking-wide">
             Granice okręgów: GeoElections Poland 1.0. Dane statystyczne: Sejm RP (X kadencja).
           </div>
         </aside>
