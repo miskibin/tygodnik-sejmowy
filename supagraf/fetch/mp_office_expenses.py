@@ -58,6 +58,7 @@ from tenacity import (
     wait_exponential,
 )
 
+from supagraf.enrich import current_model
 from supagraf.fixtures.storage import fixtures_root
 
 # orka.sejm.gov.pl rejects HEAD and short UAs (e.g. "supagraf/1.0"). A
@@ -438,7 +439,7 @@ def llm_extract(text: str) -> dict[str, Any]:
 
     model = os.environ.get(
         "SUPAGRAF_MP_OFFICE_EXPENSES_LLM_MODEL",
-        os.environ.get("SUPAGRAF_LLM_MODEL_FLASH", "deepseek-flash"),
+        current_model(os.environ.get("SUPAGRAF_LLM_MODEL_FLASH", "deepseek-flash")),
     )
     call = call_structured(
         model=model,

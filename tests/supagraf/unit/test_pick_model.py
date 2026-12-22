@@ -102,3 +102,15 @@ def test_persist_retries_transport_drop_then_writes():
             10, "1", {"summary": "x"}, [], "7", "sha", "m")
     assert update_exec.call_count == 2
     sb.table.return_value.delete.return_value.eq.return_value.eq.return_value.execute.assert_called_once()
+
+
+@pytest.mark.parametrize("old", ["deepseek-v4-flash", "deepseek-v4-flash-vision-exp", "deepseek-chat"])
+def test_retired_pin_resolves_to_current_model(monkeypatch, old):
+    """A stale SUPAGRAF_LLM_MODEL on the server kept prints on the old model."""
+    monkeypatch.setenv("SUPAGRAF_LLM_MODEL", old)
+    assert pick_model({"document_category": "projekt_ustawy"}) == "deepseek-flash"
+
+
+def test_current_model_passes_other_ids_through():
+    from supagraf.enrich import current_model
+    assert current_model("deepseek-v4-pro") == "deepseek-v4-pro"

@@ -22,14 +22,14 @@ from loguru import logger
 from pydantic import BaseModel, ConfigDict, Field
 
 from supagraf.db import supabase
-from supagraf.enrich import LLM_MODELS
+from supagraf.enrich import LLM_MODELS, current_model
 from supagraf.enrich.audit import with_model_run
 from supagraf.enrich.llm import LLMBudgetError, call_structured
 
 JOB_NAME = "act_short_title"
 PROMPT_NAME = "act_short_title"
 
-ACT_LLM_MODEL = os.environ.get("SUPAGRAF_ACT_LLM_MODEL", LLM_MODELS["flash"])
+ACT_LLM_MODEL = current_model(os.environ.get("SUPAGRAF_ACT_LLM_MODEL", LLM_MODELS["flash"]))
 MAX_SHORT_TITLE_CHARS = 120
 
 

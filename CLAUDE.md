@@ -14,7 +14,7 @@ Dispatch in `supagraf/enrich/pdf.py`, cached in `pdf_extracts` by (sha256, model
 
 1. **`.docx` → python-docx** — Sejm prints often ship .docx alongside the signed PDF; the enricher prefers .docx.
 2. **`.pdf` digital → pymupdf4llm** markdown. Scans detected via per-page text probe first (pymupdf4llm's internal English Tesseract would destroy Polish diacritics).
-3. **`.pdf` scan → DeepSeek vision OCR** (`supagraf/enrich/vision_ocr.py`, `deepseek-v4-flash-vision-exp`). Pages rasterized at 200 DPI and cut into 3 strips (DeepSeek caps each image at 384 tokens).
+3. **`.pdf` scan → DeepSeek vision OCR** (`supagraf/enrich/vision_ocr.py`, `deepseek-flash`). Pages rasterized at 200 DPI and cut into 3 strips (DeepSeek caps each image at 384 tokens).
 4. **Fallback: Tesseract + `pol`** when vision OCR is disabled (`SUPAGRAF_VISION_OCR=0`) or fails. Installed in the mixvm image; on Windows: UB Mannheim build at `C:\Program Files\Tesseract-OCR`.
 
 PaddleOCR and the GPU OCR experiments were removed in Sept 2026 (deadlocks, multi-GB VRAM, no gain over vision OCR).
@@ -45,9 +45,10 @@ PaddleOCR and the GPU OCR experiments were removed in Sept 2026 (deadlocks, mult
 ## LLM
 
 - **Backend: DeepSeek** (`supagraf/enrich/llm.py`). Needs `DEEPSEEK_API_KEY`. Model defaults live in `supagraf/enrich/__init__.py`.
-- **Prints: `deepseek-v4-flash-vision-exp`** (`SUPAGRAF_LLM_MODEL_VISION`, `LLM_MODELS["vision"]`) for every print — flash pricing, 1M ctx, reads images. `pick_model` returns it unless `SUPAGRAF_LLM_MODEL` pins a model or `SUPAGRAF_LLM_ROUTING=pro_flash` re-enables the legacy substantive→`deepseek-v4-pro` / procedural→`deepseek-v4-flash` split. Input budget `SUPAGRAF_PRINT_MAX_INPUT_CHARS` (default 240 000, head+tail trim) — do not reintroduce the 8 000-char cap.
+- **One current model: `deepseek-flash` (V4.1 Flash)** for text and images. Retired ids (`deepseek-v4-flash`, `-vision-exp`, `deepseek-chat`) left in a deployed `.env` are mapped to it by `supagraf.enrich.current_model`; wrap every new `*_MODEL` env lookup in it.
+- **Prints: `deepseek-flash`** (`SUPAGRAF_LLM_MODEL_VISION`, `LLM_MODELS["vision"]`) for every print — flash pricing, 1M ctx, reads images. `pick_model` returns it unless `SUPAGRAF_LLM_MODEL` pins a model or `SUPAGRAF_LLM_ROUTING=pro_flash` re-enables the legacy substantive→`deepseek-v4-pro` / procedural→`deepseek-flash` split. Input budget `SUPAGRAF_PRINT_MAX_INPUT_CHARS` (default 240 000, head+tail trim) — do not reintroduce the 8 000-char cap.
 - **Scanned prints → vision OCR** (`supagraf/enrich/vision_ocr.py`): pages rasterized + cut into 3 strips (DeepSeek caps every image at 384 tokens), transcribed to markdown, cached in `pdf_extracts` as `deepseek-v4-flash-vision-exp-ocr-v1`. Tesseract+`pol` is the fallback (`SUPAGRAF_VISION_OCR=0`).
-- **Statements (`enrich-utterances`) use `deepseek-v4-flash`** (`SUPAGRAF_UTTERANCE_LLM_MODEL`), `thinking=off`. Do NOT pass `SUPAGRAF_LLM_MODEL` to the utterance job; it clobbers the per-statement default.
+- **Statements (`enrich-utterances`) use `deepseek-flash`** (`SUPAGRAF_UTTERANCE_LLM_MODEL`), `thinking=off`. Do NOT pass `SUPAGRAF_LLM_MODEL` to the utterance job; it clobbers the per-statement default.
 - **Thinking**: DeepSeek enables it by default and then ignores `temperature`. `call_structured(thinking="off"|"low"|"high"|"max")`; default `SUPAGRAF_LLM_THINKING=off` everywhere, including prints (`SUPAGRAF_PRINT_THINKING=low` costs ~3× per print). The body key is `thinking: {"type": ...}` + `reasoning_effort` — `reasoning.effort` is the Anthropic-format field and is ignored on this endpoint.
 - **402 Insufficient Balance / 401** raise `LLMBudgetError` and stop the whole enrich phase after one call (remaining items stay pending, nothing is counted as failed) — top up at platform.deepseek.com and re-run.
 - Token usage per enrich phase (`calls/input/cache_hit/output/reasoning`) is summed in `llm.usage_snapshot()` and lands in `etl_runs.steps.<phase>.counts.tokens` — the `/admin/etl` panel shows it; that is the cost signal.

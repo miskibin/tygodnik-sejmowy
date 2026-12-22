@@ -38,7 +38,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from supagraf.db import DB_RETRY_EXC, supabase
-from supagraf.enrich import DEFAULT_LLM_MODEL, LLM_MODELS, LLM_ROUTING
+from supagraf.enrich import DEFAULT_LLM_MODEL, LLM_MODELS, LLM_ROUTING, current_model
 from supagraf.enrich.audit import with_model_run
 from supagraf.enrich.llm import call_structured
 from supagraf.enrich.pdf import extract_pdf, extract_pdf_cover
@@ -125,7 +125,7 @@ def pick_model(meta_row: dict) -> str:
     the documented escape hatch for cost-capped catch-up runs."""
     override = os.environ.get("SUPAGRAF_LLM_MODEL")
     if override:
-        return override
+        return current_model(override)
     routing = os.environ.get("SUPAGRAF_LLM_ROUTING", LLM_ROUTING).lower()
     if routing != "pro_flash":
         return LLM_MODELS["vision"]
